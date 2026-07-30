@@ -70,6 +70,148 @@ Theo tài liệu `docs/task/Data Engineer Internship Entrance Project - 1w.docx`
 
 ![System Architecture](docs/images/system_architecture.png)
 
+**So do kien truc chi tiet — 6 lop cong nghe:**
+
+```
+┌─────────────────────────────────────────────────────────────────────────────────┐
+│                           1. SERVING LAYER                                      │
+│                                                                                 │
+│   ┌─────────────────────────────────────────────────────────────────────────┐   │
+│   │                    STREAMLIT DASHBOARD  (:8501)                         │   │
+│   │                                                                         │   │
+│   │  ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌──────────────────────┐   │   │
+│   │  │  KPI     │  │   Q1     │  │   Q2     │  │   Q3                 │   │   │
+│   │  │  Cards   │  │ Daily    │  │  Zone    │  │   Hourly             │   │   │
+│   │  │ 4 metrics│  │ Revenue  │  │ Perf.    │  │   Patterns           │   │   │
+│   │  └──────────┘  └──────────┘  └──────────┘  └──────────────────────┘   │   │
+│   │                                                                         │   │
+│   │  ┌──────────────────────────────────────────────────────────────────┐   │   │
+│   │  │  DATA QUALITY PANEL  (18 checks, 83.3% pass rate)               │   │   │
+│   │  └──────────────────────────────────────────────────────────────────┘   │   │
+│   │                                                                         │   │
+│   │  [Song ngu: English / Vietnamese]    [Plotly Interactive Charts]        │   │
+│   └─────────────────────────────────────────────────────────────────────────┘   │
+│                                        │                                        │
+│                              Trino query + PostgreSQL DQ                        │
+├────────────────────────────────────────┬────────────────────────────────────────┤
+│       2. ORCHESTRATION LAYER           │         QUERY ENGINE LAYER            │
+│                                        │                                        │
+│   ┌──────────────────────────────┐     │    ┌──────────────────────────────┐   │
+│   │     AIRFLOW 2.10             │     │    │       TRINO 435  (:8088)     │   │
+│   │                              │     │    │                              │   │
+│   │  ┌────────────────────────┐  │     │    │  Iceberg REST Connector      │   │
+│   │  │   Webserver (:8080)    │  │     │    │  └── http://iceberg-rest:8181│   │
+│   │  │   Admin UI / DAG mgmt  │  │     │    │                              │   │
+│   │  └────────────────────────┘  │     │    │  OLAP SQL Queries            │   │
+│   │  ┌────────────────────────┐  │     │    │  └── SELECT * FROM gold.*    │   │
+│   │  │   Scheduler            │  │     │    │                              │   │
+│   │  │   Task execution       │  │     │    └──────────────────────────────┘   │
+│   │  └────────────────────────┘  │     │                                        │
+│   │  ┌────────────────────────┐  │     │                                        │
+│   │  │   SparkSubmitOperator  │  │     │                                        │
+│   │  │   → Spark jobs         │  │     │                                        │
+│   │  └────────────────────────┘  │     │                                        │
+│   └──────────────────────────────┘     │                                        │
+├────────────────────────────────────────┴────────────────────────────────────────┤
+│                        3. PROCESSING LAYER                                      │
+│                                                                                 │
+│   ┌─────────────────────────────────────────────────────────────────────────┐   │
+│   │                    APACHE SPARK 3.5                                     │   │
+│   │                                                                         │   │
+│   │  ┌──────────────────┐        ┌──────────────────────────────────────┐   │   │
+│   │  │  Spark Master    │ ──────▶│         Spark Worker 1               │   │   │
+│   │  │  :7077 / :8081   │        │  1 Core / 1GB Executor Memory        │   │   │
+│   │  │  1200MB RAM      │        │  1600MB RAM                          │   │   │
+│   │  └──────────────────┘        │                                      │   │   │
+│   │                              │  PySpark 3.5 Jobs:                   │   │   │
+│   │                              │  ├── ingest_trips.py (Bronze)        │   │   │
+│   │                              │  ├── transform_trips.py (Silver)     │   │   │
+│   │                              │  ├── transform_zones.py (Silver)     │   │   │
+│   │                              │  ├── mart_daily_revenue.py (Gold)    │   │   │
+│   │                              │  ├── mart_zone_stats.py (Gold)       │   │   │
+│   │                              │  ├── mart_hourly_patterns.py (Gold)  │   │   │
+│   │                              │  └── run_dq_checks.py (DQ)           │   │   │
+│   │                              └──────────────────────────────────────┘   │   │
+│   └─────────────────────────────────────────────────────────────────────────┘   │
+│                                        │                                        │
+│                              Read/Write Iceberg tables                          │
+├────────────────────────────────────────┴────────────────────────────────────────┤
+│                      4. LAKEHOUSE LAYER                                         │
+│                                                                                 │
+│   ┌─────────────────────┐  ┌─────────────────────┐  ┌──────────────────────┐   │
+│   │  Iceberg REST       │  │    MinIO S3          │  │  7 Iceberg Tables    │   │
+│   │  Catalog (:8181)    │  │  :9000 / :9001       │  │                      │   │
+│   │                     │  │                      │  │  BRONZE:             │   │
+│   │  Table metadata     │  │  Bucket:             │  │  ├── yellow_trips    │   │
+│   │  Schema registry    │  │  nexlab-lakehouse    │  │  │   (78M rows)      │   │
+│   │  Partition info     │  │                      │  │  └── taxi_zones      │   │
+│   │                     │  │  /warehouse/         │  │      (265 rows)      │   │
+│   │  SQLite + S3        │  │  └── Iceberg data    │  │                      │   │
+│   │  backend            │  │      files           │  │  SILVER:             │   │
+│   │                     │  │                      │  │  ├── fact_trips      │   │
+│   │                     │  │                      │  │  │   (74M rows)      │   │
+│   │                     │  │                      │  │  └── dim_zones       │   │
+│   │                     │  │                      │  │      (265 rows)      │   │
+│   │                     │  │                      │  │                      │   │
+│   │                     │  │                      │  │  GOLD:               │   │
+│   │                     │  │                      │  │  ├── daily_revenue   │   │
+│   │                     │  │                      │  │  │   (747 rows)      │   │
+│   │                     │  │                      │  │  ├── zone_stats      │   │
+│   │                     │  │                      │  │  │   (6,328 rows)    │   │
+│   │                     │  │                      │  │  └── hourly_patterns │   │
+│   │                     │  │                      │  │      (17,610 rows)   │   │
+│   └─────────────────────┘  └─────────────────────┘  └──────────────────────┘   │
+│                                                                                 │
+├─────────────────────────────────────────────────────────────────────────────────┤
+│                      5. METADATA LAYER                                          │
+│                                                                                 │
+│   ┌─────────────────────────────────────────────────────────────────────────┐   │
+│   │                    POSTGRESQL 15  (:5432)                               │   │
+│   │                                                                         │   │
+│   │  Schema: ops                                                            │   │
+│   │  ┌──────────────────────┐  ┌──────────────────────┐  ┌──────────────┐ │   │
+│   │  │  flag_job_etl        │  │  dq_check_result     │  │pipeline_runs │ │   │
+│   │  │  ──────────────────  │  │  ──────────────────  │  │──────────────│ │   │
+│   │  │  job_name            │  │  check_name          │  │dag_id        │ │   │
+│   │  │  layer               │  │  table_name          │  │run_id        │ │   │
+│   │  │  status (R/S/F)      │  │  check_type          │  │status        │ │   │
+│   │  │  cob_dt              │  │  status (PASS/FAIL)  │  │records_proc  │ │   │
+│   │  │  created_at          │  │  expected/actual     │  │duration      │ │   │
+│   │  └──────────────────────┘  │  cob_dt              │  └──────────────┘ │   │
+│   │                            └──────────────────────┘                    │   │
+│   └─────────────────────────────────────────────────────────────────────────┘   │
+│                                                                                 │
+├─────────────────────────────────────────────────────────────────────────────────┤
+│                      6. INFRASTRUCTURE                                          │
+│                                                                                 │
+│   ┌─────────────────────────────────────────────────────────────────────────┐   │
+│   │  Docker Compose (11 services, ~7GB RAM)                                 │   │
+│   │  Network: nexlab_net (bridge)                                            │   │
+│   │  Volumes: postgres-data, minio-data, airflow-logs, iceberg_data         │   │
+│   │                                                                         │   │
+│   │  GitHub Actions CI/CD:                                                  │   │
+│   │  ├── Lint (Ruff + Black)                                               │   │
+│   │  ├── Unit Tests (PySpark)                                               │   │
+│   │  ├── Integration Tests                                                  │   │
+│   │  ├── Security Scan                                                      │   │
+│   │  ├── Docker Build                                                       │   │
+│   │  └── Full Stack Validation                                              │   │
+│   └─────────────────────────────────────────────────────────────────────────┘   │
+└─────────────────────────────────────────────────────────────────────────────────┘
+```
+
+**Giai thich tung lop:**
+
+| Lop | Cong nghe | Chuc nang |
+|-----|-----------|-----------|
+| **Serving** | Streamlit + Plotly | Dashboard song ngu EN/VI, 4 KPIs, 3 bieu do, DQ panel |
+| **Orchestration** | Airflow 2.10 | Dieu phoi 7 tasks qua SparkSubmitOperator, retry 2x |
+| **Query Engine** | Trino 435 | OLAP queries truc tiep tren Iceberg tables qua REST connector |
+| **Processing** | Spark 3.5 | 1 Master + 1 Worker, 7 PySpark jobs (ingest, transform, aggregate, DQ) |
+| **Lakehouse** | Iceberg + MinIO | 7 Iceberg tables (Bronze/Silver/Gold), S3-compatible storage |
+| **Metadata** | PostgreSQL 15 | ETL flags (R/S/F), DQ results (18 checks), pipeline audit logs |
+| **Infrastructure** | Docker Compose | 11 containers, ~7GB RAM, GitHub Actions CI/CD (6 jobs) |
+
 ### 3.2 Medallion Architecture — Chi Tiết Từng Layer
 
 ![Medallion Layers](docs/images/medallion_layers.png)
