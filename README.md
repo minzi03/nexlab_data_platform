@@ -18,8 +18,9 @@
 9. [Dashboard](#9-dashboard)
 10. [Data Quality](#10-data-quality)
 11. [Tài Liệu Hướng Dẫn](#11-tài-liệu-hướng-dẫn)
-12. [Troubleshooting](#12-troubleshooting)
-13. [License](#13-license)
+12. [CI/CD Pipeline](#12-cicd-pipeline)
+13. [Troubleshooting](#13-troubleshooting)
+14. [License](#14-license)
 
 ---
 
@@ -32,8 +33,8 @@ Xây dựng một **hệ thống Lakehouse end-to-end** phân tích dữ liệu 
 ### 1.2 Dữ Liệu
 
 - **Nguồn**: NYC TLC Yellow Taxi Trip Records (公开 dữ liệu)
-- **Phạm vi**: Năm 2023 (12 tháng)
-- **Kích thước**: ~78 triệu records, ~24 file Parquet + 1 file CSV lookup
+- **Phạm vi**: Năm 2022 + 2023 (24 tháng, 12 tháng × 2 năm)
+- **Kích thước**: ~78 triệu records, ~24 file Parquet + 1 file CSV lookup (~10GB)
 - **Download tự động**: Script `data/download.py` tải từ trang chính thức NYC TLC
 
 ### 1.3 Câu Hỏi Kinh Doanh
@@ -161,7 +162,7 @@ NYC TLC Parquet Files (data/raw/)
 | **Logging** | structlog | - | Structured JSON logging |
 | **Visualization** | Plotly | - | Interactive charts |
 
-### 4.2 Docker Services (9 services)
+### 4.2 Docker Services (11 services)
 
 | Service | Image | Port | Memory | Mục đích |
 |---------|-------|------|--------|---------|
@@ -175,6 +176,7 @@ NYC TLC Parquet Files (data/raw/)
 | `streamlit` | nexlab-streamlit | 8501:8501 | 512MB | Dashboard |
 | `airflow-webserver` | nexlab-airflow:2.10.0 | 8080:8080 | 800MB | Airflow UI |
 | `airflow-scheduler` | nexlab-airflow:2.10.0 | - | 1300MB | Airflow scheduler |
+| `airflow-init` | nexlab-airflow:2.10.0 | - | n/a | Init: tạo admin user, tự exit |
 
 **Tổng dung lượng**: ~6,980MB (~7GB)
 
@@ -204,7 +206,7 @@ NYC TLC Parquet Files (data/raw/)
 ```
 nexlab_data_platform/
 │
-├── 📄 docker-compose.yml          # Định nghĩa 9 Docker services
+├── 📄 docker-compose.yml          # Định nghĩa 11 Docker services
 ├── 📄 .env.example                # Template environment variables
 ├── 📄 .env                        # Environment variables thực tế
 ├── 📄 .gitignore                  # Git ignore rules
@@ -218,10 +220,10 @@ nexlab_data_platform/
 ├── 📂 data/                       # 🗃️ Data Layer
 │   ├── 📄 download.py             # Script tải dữ liệu NYC TLC (có retry)
 │   └── 📂 raw/                    # Dữ liệu thô (24 parquet + 1 CSV)
-│       ├── yellow_tripdata_2023-01.parquet
-│       ├── yellow_tripdata_2023-02.parquet
-│       ├── ... (12 tháng)
-│       ├── yellow_tripdata_2023-12.parquet
+│       ├── yellow_tripdata_2022-01.parquet  # 2022 (12 file)
+│       ├── ... (2022-01 → 2022-12)
+│       ├── yellow_tripdata_2023-01.parquet  # 2023 (12 file)
+│       ├── ... (2023-01 → 2023-12)
 │       └── taxi_zone_lookup.csv
 │
 ├── 📂 ddl/                        # 📐 Schema Definitions
@@ -324,11 +326,11 @@ cp .env.example .env
 
 # 3. Download dữ liệu NYC TLC (~10GB, ~10 phút)
 python data/download.py
-# → Tạo thư mục data/raw/ với 12 file Parquet + 1 CSV
+# → Tạo thư mục data/raw/ với 24 file Parquet + 1 CSV (2022 + 2023)
 
 # 4. Build và khởi động tất cả services
 docker compose up -d --build
-# → 9 services sẽ chạy (xem docker compose ps)
+# → 11 services sẽ chạy (xem docker compose ps)
 
 # 5. Khởi tạo Airflow
 docker compose exec airflow-webserver airflow db migrate
@@ -587,7 +589,18 @@ CREATE TABLE ops.flag_job_etl (
 | 📄 runbook.md | 8 failure scenarios | [docs/runbook.md](docs/runbook.md) |
 | 📄 RUN_GUIDE.md | Hướng dẫn chạy chi tiết | [RUN_GUIDE.md](RUN_GUIDE.md) |
 
-### 11.3 Tài Liệu Bài Test
+### 11.3 Tài Liệu Phỏng Vấn & Demo
+
+| File | Mô tả | Link |
+|------|-------|------|
+| 📄 qa_interview.md | 24 câu hỏi phỏng vấn Data Engineer | [docs/solution/qa_interview.md](docs/solution/qa_interview.md) |
+| 📄 qa_interview.html | Phiên bản HTML của Q&A | [docs/solution/qa_interview.html](docs/solution/qa_interview.html) |
+| 📄 qa_interview.pdf | Phiên bản PDF của Q&A | [docs/solution/qa_interview.pdf](docs/solution/qa_interview.pdf) |
+| 📄 DEMO_WALKTHROUGH.md | Hướng dẫn demo chi tiết từ A→Z | [docs/solution/DEMO_WALKTHROUGH.md](docs/solution/DEMO_WALKTHROUGH.md) |
+| 📄 DEMO_WALKTHROUGH.html | Phiên bản HTML của Demo | [docs/solution/DEMO_WALKTHROUGH.html](docs/solution/DEMO_WALKTHROUGH.html) |
+| 📄 DEMO_WALKTHROUGH.pdf | Phiên bản PDF của Demo | [docs/solution/DEMO_WALKTHROUGH.pdf](docs/solution/DEMO_WALKTHROUGH.pdf) |
+
+### 11.4 Tài Liệu Bài Test
 
 | File | Mô tả | Link |
 |------|-------|------|
@@ -595,7 +608,7 @@ CREATE TABLE ops.flag_job_etl (
 | 📄 Nexlab_SDD_Intern_Playbook | Sổ tay intern | [docs/task/Nexlab_SDD_Intern_Playbook (1).pdf](docs/task/Nexlab_SDD_Intern_Playbook%20(1).pdf) |
 | 📄 Nexlab_Slide_Template_2026 | Template PowerPoint | [docs/task/Nexlab_Slide_Template_2026.pptx](docs/task/Nexlab_Slide_Template_2026.pptx) |
 
-### 11.4 Files Chính
+### 11.5 Files Chính
 
 | File | Mô tả | Link |
 |------|-------|------|
@@ -607,7 +620,35 @@ CREATE TABLE ops.flag_job_etl (
 
 ---
 
-## 12. Troubleshooting
+## 12. CI/CD Pipeline
+
+### 12.1 GitHub Actions (`.github/workflows/ci.yml`)
+
+**6 Jobs tự động chạy trên mọi Pull Request:**
+
+| Job | Mô tả | Thời gian |
+|-----|-------|-----------|
+| **Lint** | Ruff check + Black format | ~1 min |
+| **Unit Tests** | PySpark unit tests (test_transform_trips.py) | ~3 min |
+| **Integration Tests** | Kiểm tra cấu trúc dự án, Docker Compose, imports | ~2 min |
+| **Security Scan** | Bandit + Safety check dependencies | ~2 min |
+| **Docker Build** | Build tất cả images, validate compose syntax | ~5 min |
+| **E2E Validation** | Khởi động services, kiểm tra health, query test | ~8 min |
+
+### 12.2 Chạy CI/CD
+
+```bash
+# CI tự động chạy khi push/PR đến main
+# Để chạy thủ công:
+gh workflow run ci.yml
+
+# Xem kết quả:
+gh run list --workflow=ci.yml
+```
+
+---
+
+## 13. Troubleshooting
 
 ### 12.1 Các Sự Cố Thường Gặp
 
@@ -656,7 +697,7 @@ docker compose exec trino trino --catalog lakehouse --schema gold --execute "SEL
 
 ---
 
-## 13. License
+## 14. License
 
 Internal — Nexlab Data Engineer Entrance Test
 
