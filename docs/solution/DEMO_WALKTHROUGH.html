@@ -1,0 +1,815 @@
+<!DOCTYPE html><html lang="vi"><head><meta charset="UTF-8"><title>Demo Walkthrough</title><style>
+@page { size: A4; margin: 2cm; }
+body { font-family: Segoe UI, Tahoma, sans-serif; line-height: 1.6; color: #333; max-width: 100%; padding: 20px; }
+h1 { color: #2c3e50; border-bottom: 3px solid #3498db; padding-bottom: 10px; font-size: 22px; }
+h2 { color: #2980b9; border-bottom: 2px solid #ecf0f1; padding-bottom: 8px; margin-top: 35px; font-size: 18px; }
+h3 { color: #34495e; font-size: 15px; margin-top: 20px; }
+table { border-collapse: collapse; width: 100%; margin: 12px 0; font-size: 12px; }
+th, td { border: 1px solid #bdc3c7; padding: 6px 10px; text-align: left; }
+th { background-color: #3498db; color: white; font-weight: bold; }
+tr:nth-child(even) { background-color: #f9f9f9; }
+code { background: #f4f4f4; padding: 2px 5px; border-radius: 3px; font-family: Consolas, monospace; font-size: 11px; }
+pre { background: #2d2d2d; color: #f8f8f2; padding: 12px; border-radius: 5px; overflow-x: auto; font-size: 11px; line-height: 1.3; }
+pre code { background: transparent; color: inherit; padding: 0; }
+blockquote { border-left: 4px solid #3498db; margin: 12px 0; padding: 8px 16px; background: #ecf0f1; font-style: italic; }
+strong { color: #2c3e50; }
+hr { border: none; border-top: 1px solid #ecf0f1; margin: 25px 0; }
+</style></head><body><h1 id="demo-walkthrough-nyc-tlc-trip-data-lakehouse">🎯 Demo Walkthrough — NYC TLC Trip Data Lakehouse</h1>
+<blockquote>
+<p>Hướng dẫn demo chi tiết từ đầu đến cuối cho buổi phỏng vấn
+Nexlab Data Engineer Entrance Test</p>
+</blockquote>
+<hr />
+<h2 id="muc-luc">Mục Lục</h2>
+<ol>
+<li><a href="#1-mở-đầu--giới-thiệu-dự-án">Mở đầu — Giới thiệu dự án</a></li>
+<li><a href="#2-kiến-trúc-tổng-quan">Kiến trúc tổng quan (Architecture)</a></li>
+<li><a href="#3-tech-stack--lựa-chọn-công-nghệ">Tech Stack &amp; Lựa chọn công nghệ</a></li>
+<li><a href="#4-data-source--data-model">Data Source &amp; Data Model</a></li>
+<li><a href="#5-pipeline--etl-flow-chi-tiết">Pipeline — ETL Flow chi tiết</a></li>
+<li><a href="#6-data-quality-framework">Data Quality Framework</a></li>
+<li><a href="#7-dashboard--serving-layer">Dashboard — Serving Layer</a></li>
+<li><a href="#8-cicd--devops">CI/CD &amp; DevOps</a></li>
+<li><a href="#9-troubleshooting--trade-offs">Troubleshooting &amp; Trade-offs</a></li>
+<li><a href="#10-hướng-dẫn-chạy-demo-thực-tế">Hướng dẫn chạy Demo thực tế</a></li>
+</ol>
+<hr />
+<h2 id="1-mo-au-gioi-thieu-du-an">1. Mở đầu — Giới thiệu dự án</h2>
+<h3 id="cau-hoi-mo-au">Câu hỏi mở đầu</h3>
+<blockquote>
+<p>"Em hãy giới thiệu về dự án và bài toán kinh doanh mà dự án giải quyết."</p>
+</blockquote>
+<h3 id="tra-loi">Trả lời</h3>
+<p><strong>Project:</strong> NYC TLC Trip Data Lakehouse — Xây dựng nền tảng dữ liệu cho dữ liệu chuyến taxi NYC</p>
+<p><strong>Bài toán:</strong> Phân tích 78+ triệu chuyến taxi NYC (2023) để trả lời 3 câu hỏi kinh doanh:
+1. Xu hướng doanh thu hàng ngày thay đổi thế nào?
+2. Khu vực nào tạo ra nhiều doanh thu nhất?
+3. Giờ cao điểm là khi nào?</p>
+<p><strong>Kết quả đạt được:</strong></p>
+<div class="codehilite"><pre><span></span><code>┌─────────────────────────────────────────────────────┐
+│  📊 78M+ records  →  7 Iceberg tables              │
+│  ⏱️  ~27 phút pipeline runtime (toàn bộ 2023)      │
+│  ✅ 18 DQ checks → all PASS                         │
+│  📈 Dashboard EN/VI với 4 KPI + 3 charts           │
+│  🔄 Idempotent — chạy lại không bị duplicate        │
+│  🚀 CI/CD với GitHub Actions (6 jobs)              │
+└─────────────────────────────────────────────────────┘
+</code></pre></div>
+
+<hr />
+<h2 id="2-kien-truc-tong-quan">2. Kiến trúc tổng quan</h2>
+<h3 id="cau-hoi">Câu hỏi</h3>
+<blockquote>
+<p>"Kiến trúc của dự án hoạt động thế nào?"</p>
+</blockquote>
+<h3 id="tra-loi_1">Trả lời</h3>
+<p><strong>Medallion Architecture — 3 tầng dữ liệu:</strong></p>
+<div class="codehilite"><pre><span></span><code>                    ┌─────────────────────────────────────────┐
+                    │            SERVING LAYER                 │
+                    │  Streamlit Dashboard (:8501)             │
+                    │  → Queries Trino (Gold) + PostgreSQL (DQ)│
+                    └──────────────┬──────────────────────────┘
+                                   │
+                    ┌──────────────▼──────────────────────────┐
+                    │            QUERY LAYER                   │
+                    │  Apache Trino 435 (:8088)                │
+                    │  → Iceberg REST Catalog                  │
+                    └──────────────┬──────────────────────────┘
+                                   │
+┌──────────────────────────────────▼──────────────────────────┐
+│                   PROCESSING LAYER                          │
+│  Apache Spark 3.5 (1 Master + 1 Worker)                     │
+│  SparkSubmitOperator via Apache Airflow 2.10                 │
+└──────────────────────────────────┬──────────────────────────┘
+                                   │
+┌──────────────────────────────────▼──────────────────────────┐
+│                   STORAGE LAYER                             │
+│  ┌─────────────┐  ┌──────────────────┐  ┌───────────────┐  │
+│  │    MinIO     │  │  Iceberg REST    │  │  PostgreSQL   │  │
+│  │  (S3-compat) │  │    Catalog       │  │  (metadata)   │  │
+│  │   :9000      │  │    :8181         │  │    :5432      │  │
+│  └─────────────┘  └──────────────────┘  └───────────────┘  │
+└────────────────────────────────────────────────────────────┘
+</code></pre></div>
+
+<h3 id="docker-services-10-services-7gb-ram">Docker Services (10 services, ~7GB RAM)</h3>
+<div class="codehilite"><pre><span></span><code>┌─────────────────────────────────────────────────────────────┐
+│                    Docker Network: nexlab_net                │
+│                                                             │
+│  ┌──────────┐  ┌──────────┐  ┌───────────┐  ┌──────────┐  │
+│  │PostgreSQL│  │  MinIO   │  │ Iceberg   │  │  Trino   │  │
+│  │  :5432   │  │  :9000   │  │ REST      │  │  :8088   │  │
+│  │  400MB   │  │  384MB   │  │  :8181    │  │  1200MB  │  │
+│  │          │  │          │  │  384MB    │  │          │  │
+│  └──────────┘  └──────────┘  └───────────┘  └──────────┘  │
+│                                                             │
+│  ┌──────────────┐  ┌──────────────┐  ┌──────────────────┐  │
+│  │ Spark Master │  │ Spark Worker │  │   Streamlit      │  │
+│  │   :7077      │  │   :8089      │  │    :8501         │  │
+│  │   1200MB     │  │   1600MB     │  │    512MB         │  │
+│  └──────────────┘  └──────────────┘  └──────────────────┘  │
+│                                                             │
+│  ┌──────────────────┐  ┌─────────────────────────────────┐  │
+│  │ Airflow Webserver │  │ Airflow Scheduler               │  │
+│  │     :8080         │  │     (no port)                    │  │
+│  │     800MB         │  │     1300MB                       │  │
+│  └──────────────────┘  └─────────────────────────────────┘  │
+└─────────────────────────────────────────────────────────────┘
+</code></pre></div>
+
+<hr />
+<h2 id="3-tech-stack-lua-chon-cong-nghe">3. Tech Stack &amp; Lựa chọn công nghệ</h2>
+<h3 id="cau-hoi_1">Câu hỏi</h3>
+<blockquote>
+<p>"Tại sao chọn các công nghệ này? Có alternative nào không?"</p>
+</blockquote>
+<h3 id="tra-loi_2">Trả lời</h3>
+<table>
+<thead>
+<tr>
+<th>Layer</th>
+<th>Chọn</th>
+<th>Tại sao</th>
+<th>Alternative</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Storage</strong></td>
+<td>MinIO (S3-compat)</td>
+<td>Free, local, S3-compatible</td>
+<td>AWS S3 (cần account), HDFS (phức tạp)</td>
+</tr>
+<tr>
+<td><strong>Table Format</strong></td>
+<td>Apache Iceberg</td>
+<td>Schema evolution, REST catalog, multi-engine</td>
+<td>Delta Lake (Spark-only), Hive (legacy)</td>
+</tr>
+<tr>
+<td><strong>Catalog</strong></td>
+<td>Iceberg REST</td>
+<td>Single container, HTTP API</td>
+<td>Hive Metastore (cần MySQL)</td>
+</tr>
+<tr>
+<td><strong>Processing</strong></td>
+<td>Apache Spark 3.5</td>
+<td>Native Iceberg, scale, fault tolerance</td>
+<td>Pandas (OOM), Polars (no Iceberg)</td>
+</tr>
+<tr>
+<td><strong>Query</strong></td>
+<td>Apache Trino</td>
+<td>MPP, ANSI SQL, Iceberg native</td>
+<td>Presto, Spark SQL</td>
+</tr>
+<tr>
+<td><strong>Orchestration</strong></td>
+<td>Apache Airflow</td>
+<td>Industry standard, SparkSubmitOperator</td>
+<td>Dagster, Prefect</td>
+</tr>
+<tr>
+<td><strong>Metadata</strong></td>
+<td>PostgreSQL 15</td>
+<td>Row-level updates, ACID, fast queries</td>
+<td>Iceberg (batch only)</td>
+</tr>
+<tr>
+<td><strong>Dashboard</strong></td>
+<td>Streamlit</td>
+<td>Python-native, Plotly, bilingual</td>
+<td>Grafana, Superset</td>
+</tr>
+<tr>
+<td><strong>CI/CD</strong></td>
+<td>GitHub Actions</td>
+<td>Free, integrates with repo</td>
+<td>GitLab CI, Jenkins</td>
+</tr>
+</tbody>
+</table>
+<h3 id="code-example-spark-session">Code Example — Spark Session</h3>
+<div class="codehilite"><pre><span></span><code><span class="c1"># jobs/shared/spark_session.py</span>
+<span class="n">spark</span> <span class="o">=</span> <span class="n">SparkSession</span><span class="o">.</span><span class="n">builder</span> \
+    <span class="o">.</span><span class="n">appName</span><span class="p">(</span><span class="s2">&quot;nexlab-pipeline&quot;</span><span class="p">)</span> \
+    <span class="o">.</span><span class="n">config</span><span class="p">(</span><span class="s2">&quot;spark.sql.catalog.lakehouse&quot;</span><span class="p">,</span> <span class="s2">&quot;org.apache.iceberg.spark.SparkCatalog&quot;</span><span class="p">)</span> \
+    <span class="o">.</span><span class="n">config</span><span class="p">(</span><span class="s2">&quot;spark.sql.catalog.lakehouse.type&quot;</span><span class="p">,</span> <span class="s2">&quot;REST&quot;</span><span class="p">)</span> \
+    <span class="o">.</span><span class="n">config</span><span class="p">(</span><span class="s2">&quot;spark.sql.catalog.lakehouse.uri&quot;</span><span class="p">,</span> <span class="s2">&quot;http://iceberg-rest:8181&quot;</span><span class="p">)</span> \
+    <span class="o">.</span><span class="n">config</span><span class="p">(</span><span class="s2">&quot;spark.sql.catalog.lakehouse.io-impl&quot;</span><span class="p">,</span> <span class="s2">&quot;org.apache.iceberg.aws.s3.S3FileIO&quot;</span><span class="p">)</span> \
+    <span class="o">.</span><span class="n">config</span><span class="p">(</span><span class="s2">&quot;spark.sql.catalog.lakehouse.s3.endpoint&quot;</span><span class="p">,</span> <span class="s2">&quot;http://minio:9000&quot;</span><span class="p">)</span> \
+    <span class="o">.</span><span class="n">config</span><span class="p">(</span><span class="s2">&quot;spark.sql.sources.partitionOverwriteMode&quot;</span><span class="p">,</span> <span class="s2">&quot;dynamic&quot;</span><span class="p">)</span> \
+    <span class="o">.</span><span class="n">getOrCreate</span><span class="p">()</span>
+</code></pre></div>
+
+<hr />
+<h2 id="4-data-source-data-model">4. Data Source &amp; Data Model</h2>
+<h3 id="cau-hoi_2">Câu hỏi</h3>
+<blockquote>
+<p>"Dữ liệu từ đâu? Mô hình dữ liệu thế nào?"</p>
+</blockquote>
+<h3 id="tra-loi_3">Trả lời</h3>
+<p><strong>Source:</strong> NYC TLC (Taxi &amp; Limousine Commission) — Yellow Taxi Trip Records 2023</p>
+<div class="codehilite"><pre><span></span><code>┌─────────────────────────────────────────────────┐
+│  Source: 12 Parquet files (2023-01 to 2023-12)  │
+│  Size: ~18GB on disk                            │
+│  Records: 78M+ rows                             │
+│  Schema: 20 columns (VendorID, pickup/dropoff,  │
+│          fare, tip, distance, etc.)              │
+└─────────────────────────────────────────────────┘
+</code></pre></div>
+
+<h3 id="star-schema">Star Schema</h3>
+<div class="codehilite"><pre><span></span><code>                    ┌─────────────────┐
+                    │   dim_zones     │
+                    │  (265 rows)     │
+                    │  SCD Type 1     │
+                    └────────┬────────┘
+                             │
+              ┌──────────────┼──────────────┐
+              │ zone_id      │ zone_id      │
+              │ (pickup)     │ (dropoff)    │
+              │              │              │
+    ┌─────────▼──────────────▼──────────────▼─────────┐
+    │              fact_trips (74M rows)               │
+    │  trip_id | pickup_datetime | fare_amount | ...   │
+    └───────────────────────┬─────────────────────────┘
+                            │
+              ┌─────────────┼─────────────┐
+              │             │             │
+    ┌─────────▼───┐  ┌──────▼──────┐  ┌──▼──────────────┐
+    │daily_revenue│  │ zone_stats  │  │hourly_patterns  │
+    │ (747 rows)  │  │ (6,328 rows)│  │  (168 rows)     │
+    │ grain: day  │  │grain:zone/  │  │grain: hour/day  │
+    └─────────────┘  │   month     │  └─────────────────┘
+                     └─────────────┘
+</code></pre></div>
+
+<h3 id="ddl-7-iceberg-tables">DDL — 7 Iceberg Tables</h3>
+<div class="codehilite"><pre><span></span><code><span class="c1">-- Bronze: raw data</span>
+<span class="n">lakehouse</span><span class="p">.</span><span class="n">bronze</span><span class="p">.</span><span class="n">yellow_trips</span><span class="w">    </span><span class="p">(</span><span class="mi">19</span><span class="w"> </span><span class="n">cols</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">3</span><span class="w"> </span><span class="n">meta</span><span class="p">,</span><span class="w"> </span><span class="n">PARTITIONED</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="k">MONTH</span><span class="p">(</span><span class="n">cob_dt</span><span class="p">))</span>
+<span class="n">lakehouse</span><span class="p">.</span><span class="n">bronze</span><span class="p">.</span><span class="n">taxi_zones</span><span class="w">      </span><span class="p">(</span><span class="mi">4</span><span class="w"> </span><span class="n">cols</span><span class="p">)</span>
+
+<span class="c1">-- Silver: cleansed, star schema</span>
+<span class="n">lakehouse</span><span class="p">.</span><span class="n">silver</span><span class="p">.</span><span class="n">fact_trips</span><span class="w">      </span><span class="p">(</span><span class="mi">16</span><span class="w"> </span><span class="n">cols</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">cob_dt</span><span class="p">,</span><span class="w"> </span><span class="n">PARTITIONED</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">cob_dt</span><span class="p">)</span>
+<span class="n">lakehouse</span><span class="p">.</span><span class="n">silver</span><span class="p">.</span><span class="n">dim_zones</span><span class="w">       </span><span class="p">(</span><span class="mi">6</span><span class="w"> </span><span class="n">cols</span><span class="p">,</span><span class="w"> </span><span class="n">SCD</span><span class="w"> </span><span class="k">Type</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span>
+
+<span class="c1">-- Gold: business aggregations</span>
+<span class="n">lakehouse</span><span class="p">.</span><span class="n">gold</span><span class="p">.</span><span class="n">mart_daily_revenue</span><span class="w">   </span><span class="p">(</span><span class="mi">9</span><span class="w"> </span><span class="n">cols</span><span class="p">,</span><span class="w"> </span><span class="n">grain</span><span class="p">:</span><span class="w"> </span><span class="k">day</span><span class="p">)</span>
+<span class="n">lakehouse</span><span class="p">.</span><span class="n">gold</span><span class="p">.</span><span class="n">mart_zone_stats</span><span class="w">      </span><span class="p">(</span><span class="mi">9</span><span class="w"> </span><span class="n">cols</span><span class="p">,</span><span class="w"> </span><span class="n">grain</span><span class="p">:</span><span class="w"> </span><span class="k">zone</span><span class="w"> </span><span class="err">×</span><span class="w"> </span><span class="k">month</span><span class="p">)</span>
+<span class="n">lakehouse</span><span class="p">.</span><span class="n">gold</span><span class="p">.</span><span class="n">mart_hourly_patterns</span><span class="w"> </span><span class="p">(</span><span class="mi">7</span><span class="w"> </span><span class="n">cols</span><span class="p">,</span><span class="w"> </span><span class="n">grain</span><span class="p">:</span><span class="w"> </span><span class="n">hour</span><span class="w"> </span><span class="err">×</span><span class="w"> </span><span class="k">day</span><span class="p">)</span>
+</code></pre></div>
+
+<hr />
+<h2 id="5-pipeline-etl-flow-chi-tiet">5. Pipeline — ETL Flow chi tiết</h2>
+<h3 id="cau-hoi_3">Câu hỏi</h3>
+<blockquote>
+<p>"Pipeline hoạt động thế nào? Mỗi bước xử lý gì?"</p>
+</blockquote>
+<h3 id="dag-structure">DAG Structure</h3>
+<div class="codehilite"><pre><span></span><code>Airflow DAG: nyctlc_pipeline_dag
+Schedule: Manual trigger
+Retry: 2 retries × 5 min delay
+
+┌──────────────────┐
+│  bronze/          │
+│  ingest_trips     │  ← SparkSubmitOperator
+└────────┬─────────┘
+         │
+┌────────▼─────────┐     ┌──────────────────┐
+│  silver/          │────▶│  silver/          │
+│  transform_zones  │     │  transform_trips  │
+└──────────────────┘     └────────┬─────────┘
+                                   │
+                    ┌──────────────┼──────────────┐
+                    │              │              │
+         ┌──────────▼──┐  ┌───────▼───────┐  ┌──▼──────────────┐
+         │gold/daily_  │  │gold/zone_     │  │gold/hourly_     │
+         │revenue      │  │stats          │  │patterns         │
+         └──────────┬──┘  └───────┬───────┘  └──┬──────────────┘
+                    │              │              │
+                    └──────────────┼──────────────┘
+                                   │
+                         ┌─────────▼─────────┐
+                         │    dq_check       │  ← PythonOperator
+                         │  (18 checks)      │
+                         └───────────────────┘
+</code></pre></div>
+
+<h3 id="step-by-step-flow">Step-by-Step Flow</h3>
+<h4 id="step-1-bronze-ingestion">Step 1: Bronze — Ingestion</h4>
+<div class="codehilite"><pre><span></span><code><span class="c1"># jobs/bronze/ingest_trips.py</span>
+<span class="c1"># Đọc 12 Parquet files, union, thêm metadata</span>
+
+<span class="n">Input</span><span class="p">:</span>  <span class="n">data</span><span class="o">/</span><span class="n">raw</span><span class="o">/</span><span class="n">yellow_tripdata_2023</span><span class="o">-*.</span><span class="n">parquet</span> <span class="p">(</span><span class="mi">12</span> <span class="n">files</span><span class="p">)</span>
+<span class="n">Output</span><span class="p">:</span> <span class="n">lakehouse</span><span class="o">.</span><span class="n">bronze</span><span class="o">.</span><span class="n">yellow_trips</span> <span class="p">(</span><span class="o">~</span><span class="mi">78</span><span class="n">M</span> <span class="n">rows</span><span class="p">)</span>
+
+<span class="n">Logic</span><span class="p">:</span>
+<span class="mf">1.</span> <span class="n">Đọc</span> <span class="n">từng</span> <span class="n">file</span> <span class="n">Parquet</span> <span class="p">(</span><span class="n">tránh</span> <span class="n">mixed</span> <span class="n">INT32</span><span class="o">/</span><span class="n">INT64</span> <span class="n">schema</span><span class="p">)</span>
+<span class="mf">2.</span> <span class="n">Select</span> <span class="mi">19</span> <span class="n">expected</span> <span class="n">columns</span>
+<span class="mf">3.</span> <span class="n">Rename</span> <span class="n">to</span> <span class="n">snake_case</span> <span class="p">(</span><span class="n">VendorID</span> <span class="err">→</span> <span class="n">vendor_id</span><span class="p">)</span>
+<span class="mf">4.</span> <span class="n">Cast</span> <span class="n">explicit</span> <span class="n">types</span> <span class="p">(</span><span class="n">LongType</span><span class="p">,</span> <span class="n">TimestampType</span><span class="p">,</span> <span class="n">etc</span><span class="o">.</span><span class="p">)</span>
+<span class="mf">5.</span> <span class="n">Thêm</span> <span class="n">metadata</span><span class="p">:</span> <span class="n">_source_file</span><span class="p">,</span> <span class="n">_ingested_at</span><span class="p">,</span> <span class="n">cob_dt</span>
+<span class="mf">6.</span> <span class="n">Write</span> <span class="n">mode</span><span class="p">:</span> <span class="n">append</span> <span class="p">(</span><span class="n">idempotent</span> <span class="n">via</span> <span class="n">file</span> <span class="n">tracking</span><span class="p">)</span>
+</code></pre></div>
+
+<h4 id="step-2-silver-zones-transform">Step 2: Silver — Zones Transform</h4>
+<div class="codehilite"><pre><span></span><code><span class="c1"># jobs/silver/transform_zones.py</span>
+<span class="c1"># Full refresh SCD Type 1 cho 265 zones</span>
+
+<span class="n">Input</span><span class="p">:</span>  <span class="n">lakehouse</span><span class="o">.</span><span class="n">bronze</span><span class="o">.</span><span class="n">taxi_zones</span> <span class="p">(</span><span class="mi">265</span> <span class="n">rows</span><span class="p">)</span>
+<span class="n">Output</span><span class="p">:</span> <span class="n">lakehouse</span><span class="o">.</span><span class="n">silver</span><span class="o">.</span><span class="n">dim_zones</span> <span class="p">(</span><span class="mi">265</span> <span class="n">rows</span><span class="p">)</span>
+
+<span class="n">Logic</span><span class="p">:</span>
+<span class="mf">1.</span> <span class="n">Rename</span><span class="p">:</span> <span class="n">LocationID</span> <span class="err">→</span> <span class="n">zone_id</span><span class="p">,</span> <span class="n">Zone</span> <span class="err">→</span> <span class="n">zone_name</span><span class="p">,</span> <span class="n">Borough</span> <span class="err">→</span> <span class="n">borough</span>
+<span class="mf">2.</span> <span class="n">Add</span> <span class="n">SCD</span> <span class="n">metadata</span><span class="p">:</span> <span class="n">effective_from</span><span class="p">,</span> <span class="n">effective_to</span><span class="p">,</span> <span class="n">is_current</span>
+<span class="mf">3.</span> <span class="n">Write</span> <span class="n">mode</span><span class="p">:</span> <span class="n">createOrReplace</span> <span class="p">(</span><span class="n">full</span> <span class="n">refresh</span><span class="p">)</span>
+</code></pre></div>
+
+<h4 id="step-3-silver-trips-transform">Step 3: Silver — Trips Transform</h4>
+<div class="codehilite"><pre><span></span><code><span class="c1"># jobs/silver/transform_trips.py</span>
+<span class="c1"># Cleansing, dedup, DQ filtering</span>
+
+<span class="n">Input</span><span class="p">:</span>  <span class="n">lakehouse</span><span class="o">.</span><span class="n">bronze</span><span class="o">.</span><span class="n">yellow_trips</span> <span class="p">(</span><span class="o">~</span><span class="mi">78</span><span class="n">M</span> <span class="n">rows</span><span class="p">)</span>
+<span class="n">Output</span><span class="p">:</span> <span class="n">lakehouse</span><span class="o">.</span><span class="n">silver</span><span class="o">.</span><span class="n">fact_trips</span> <span class="p">(</span><span class="o">~</span><span class="mi">74</span><span class="n">M</span> <span class="n">rows</span> <span class="n">after</span> <span class="n">filtering</span><span class="p">)</span>
+
+<span class="n">Logic</span><span class="p">:</span>
+<span class="mf">1.</span> <span class="n">Generate</span> <span class="n">SHA</span><span class="o">-</span><span class="mi">256</span> <span class="n">surrogate</span> <span class="n">key</span> <span class="p">(</span><span class="n">trip_id</span><span class="p">)</span>
+   <span class="o">=</span> <span class="n">SHA2</span><span class="p">(</span><span class="n">vendor_id</span><span class="o">|</span><span class="n">pickup_datetime</span><span class="o">|</span><span class="n">dropoff_datetime</span><span class="o">|</span><span class="n">pickup_zone_id</span><span class="o">|</span><span class="n">dropoff_zone_id</span><span class="p">)</span>
+<span class="mf">2.</span> <span class="n">Rename</span> <span class="n">columns</span> <span class="p">(</span><span class="n">pickup_location_id</span> <span class="err">→</span> <span class="n">pickup_zone_id</span><span class="p">,</span> <span class="n">etc</span><span class="o">.</span><span class="p">)</span>
+<span class="mf">3.</span> <span class="n">Calculate</span> <span class="n">trip_duration_min</span> <span class="o">=</span> <span class="p">(</span><span class="n">dropoff</span> <span class="o">-</span> <span class="n">pickup</span><span class="p">)</span> <span class="o">/</span> <span class="mi">60</span>
+<span class="mf">4.</span> <span class="n">DQ</span> <span class="n">Filtering</span><span class="p">:</span>
+   <span class="o">-</span> <span class="n">fare_amount</span><span class="p">:</span> <span class="mi">0</span> <span class="o">&lt;</span> <span class="n">fare</span> <span class="o">&lt;</span> <span class="mi">1000</span>
+   <span class="o">-</span> <span class="n">trip_distance</span><span class="p">:</span> <span class="mi">0</span> <span class="o">&lt;</span> <span class="n">distance</span> <span class="o">&lt;</span> <span class="mi">500</span>
+   <span class="o">-</span> <span class="n">trip_duration</span><span class="p">:</span> <span class="mi">0</span> <span class="o">&lt;</span> <span class="n">duration</span> <span class="o">&lt;</span> <span class="mi">360</span> <span class="nb">min</span>
+   <span class="o">-</span> <span class="n">passenger_count</span><span class="p">:</span> <span class="mi">0</span> <span class="o">&lt;</span> <span class="n">passengers</span> <span class="err">≤</span> <span class="mi">9</span>
+   <span class="o">-</span> <span class="n">Non</span><span class="o">-</span><span class="n">null</span> <span class="n">pickup</span><span class="o">/</span><span class="n">dropoff</span> <span class="n">timestamps</span>
+<span class="mf">5.</span> <span class="n">Select</span> <span class="mi">17</span> <span class="n">final</span> <span class="n">columns</span>
+<span class="mf">6.</span> <span class="n">Write</span> <span class="n">mode</span><span class="p">:</span> <span class="n">overwritePartitions</span> <span class="p">(</span><span class="n">idempotent</span><span class="p">)</span>
+</code></pre></div>
+
+<h4 id="step-4-gold-3-business-marts-parallel">Step 4: Gold — 3 Business Marts (Parallel)</h4>
+<div class="codehilite"><pre><span></span><code><span class="c1"># Gold Marts — chạy song song</span>
+
+<span class="c1"># Mart 1: Daily Revenue (grain: 1 row/day)</span>
+<span class="n">mart_daily_revenue</span><span class="p">:</span>
+  <span class="n">GROUP</span> <span class="n">BY</span> <span class="n">trip_date</span>
+  <span class="n">AGG</span><span class="p">:</span> <span class="n">total_trips</span><span class="p">,</span> <span class="n">total_revenue</span><span class="p">,</span> <span class="n">avg_fare</span><span class="p">,</span> <span class="n">avg_tip</span><span class="p">,</span>
+       <span class="n">avg_trip_distance</span><span class="p">,</span> <span class="n">avg_trip_duration_min</span><span class="p">,</span> <span class="n">unique_pickup_zones</span>
+  <span class="err">→</span> <span class="mi">747</span> <span class="n">rows</span>
+
+<span class="c1"># Mart 2: Zone Stats (grain: 1 row/zone/month)</span>
+<span class="n">mart_zone_stats</span><span class="p">:</span>
+  <span class="n">JOIN</span> <span class="n">fact_trips</span> <span class="n">LEFT</span> <span class="n">JOIN</span> <span class="n">dim_zones</span> <span class="n">ON</span> <span class="n">pickup_zone_id</span>
+  <span class="n">GROUP</span> <span class="n">BY</span> <span class="n">zone_id</span><span class="p">,</span> <span class="n">zone_name</span><span class="p">,</span> <span class="n">borough</span><span class="p">,</span> <span class="n">stat_month</span>
+  <span class="n">AGG</span><span class="p">:</span> <span class="n">total_pickups</span><span class="p">,</span> <span class="n">total_revenue</span><span class="p">,</span> <span class="n">avg_fare</span><span class="p">,</span> <span class="n">unique_dropoff_zones</span>
+  <span class="err">→</span> <span class="mi">6</span><span class="p">,</span><span class="mi">328</span> <span class="n">rows</span>
+
+<span class="c1"># Mart 3: Hourly Patterns (grain: 1 row/hour/day)</span>
+<span class="n">mart_hourly_patterns</span><span class="p">:</span>
+  <span class="n">GROUP</span> <span class="n">BY</span> <span class="n">trip_date</span><span class="p">,</span> <span class="n">hour_of_day</span>
+  <span class="n">AGG</span><span class="p">:</span> <span class="n">total_trips</span><span class="p">,</span> <span class="n">avg_fare</span><span class="p">,</span> <span class="n">avg_passengers</span>
+  <span class="o">+</span> <span class="n">ROW_NUMBER</span><span class="p">()</span> <span class="n">window</span> <span class="err">→</span> <span class="n">peak_zone_pickup</span> <span class="n">per</span> <span class="n">hour</span>
+  <span class="err">→</span> <span class="mi">168</span> <span class="n">rows</span>
+</code></pre></div>
+
+<h4 id="step-5-data-quality-checks">Step 5: Data Quality Checks</h4>
+<div class="codehilite"><pre><span></span><code><span class="c1"># jobs/gold/run_dq_checks.py (also inline in DAG)</span>
+<span class="c1"># 18 checks across Silver and Gold tables</span>
+
+<span class="n">Silver</span> <span class="n">fact_trips</span><span class="p">:</span>
+  <span class="err">✅</span> <span class="n">not_null</span><span class="p">:</span> <span class="n">trip_id</span><span class="p">,</span> <span class="n">pickup_datetime</span><span class="p">,</span> <span class="n">pickup_zone_id</span>
+  <span class="err">✅</span> <span class="n">uniqueness</span><span class="p">:</span> <span class="n">trip_id</span>
+  <span class="err">✅</span> <span class="n">row_count</span><span class="p">:</span> <span class="err">≥</span> <span class="mi">100</span><span class="p">,</span><span class="mi">000</span>
+  <span class="err">✅</span> <span class="nb">range</span><span class="p">:</span> <span class="n">fare_amount</span> <span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">500</span><span class="p">],</span> <span class="n">tip_amount</span> <span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">200</span><span class="p">]</span>
+
+<span class="n">Gold</span> <span class="n">marts</span><span class="p">:</span>
+  <span class="err">✅</span> <span class="n">not_null</span><span class="p">:</span> <span class="n">trip_date</span><span class="p">,</span> <span class="n">total_trips</span><span class="p">,</span> <span class="n">total_revenue</span><span class="p">,</span> <span class="n">hour_of_day</span><span class="p">,</span> <span class="n">zone_id</span>
+  <span class="err">✅</span> <span class="n">row_count</span><span class="p">:</span> <span class="n">each</span> <span class="n">mart</span> <span class="err">≥</span> <span class="mi">1</span> <span class="n">row</span>
+  <span class="err">✅</span> <span class="nb">range</span><span class="p">:</span> <span class="n">total_revenue</span> <span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">100</span><span class="n">M</span><span class="p">],</span> <span class="n">hour_of_day</span> <span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">23</span><span class="p">]</span>
+
+<span class="n">Results</span> <span class="err">→</span> <span class="n">PostgreSQL</span><span class="p">:</span> <span class="n">ops</span><span class="o">.</span><span class="n">dq_check_result</span>
+</code></pre></div>
+
+<hr />
+<h2 id="6-data-quality-framework">6. Data Quality Framework</h2>
+<h3 id="cau-hoi_4">Câu hỏi</h3>
+<blockquote>
+<p>"Data Quality checks hoạt động thế nào? Kết quả lưu ở đâu?"</p>
+</blockquote>
+<h3 id="tra-loi_4">Trả lời</h3>
+<div class="codehilite"><pre><span></span><code><span class="err">┌─────────────────────────────────────────────────────┐</span>
+<span class="err">│</span><span class="w">              </span><span class="nx">DQ</span><span class="w"> </span><span class="nx">FRAMEWORK</span><span class="w">                            </span><span class="err">│</span>
+<span class="err">│</span><span class="w">                                                     </span><span class="err">│</span>
+<span class="err">│</span><span class="w">  </span><span class="mi">18</span><span class="w"> </span><span class="nx">checks</span><span class="w"> </span><span class="err">×</span><span class="w"> </span><span class="mi">4</span><span class="w"> </span><span class="nx">types</span><span class="p">:</span><span class="w">                               </span><span class="err">│</span>
+<span class="err">│</span><span class="w">  </span><span class="err">┌─────────────┐</span><span class="w">  </span><span class="err">┌─────────────┐</span><span class="w">                   </span><span class="err">│</span>
+<span class="err">│</span><span class="w">  </span><span class="err">│</span><span class="w">  </span><span class="nx">not_null</span><span class="w">   </span><span class="err">│</span><span class="w">  </span><span class="err">│</span><span class="w"> </span><span class="nx">uniqueness</span><span class="w">  </span><span class="err">│</span><span class="w">                   </span><span class="err">│</span>
+<span class="err">│</span><span class="w">  </span><span class="err">│</span><span class="w">  </span><span class="p">(</span><span class="mi">9</span><span class="w"> </span><span class="nx">checks</span><span class="p">)</span><span class="w"> </span><span class="err">│</span><span class="w">  </span><span class="err">│</span><span class="w"> </span><span class="p">(</span><span class="mi">1</span><span class="w"> </span><span class="nx">check</span><span class="p">)</span><span class="w">   </span><span class="err">│</span><span class="w">                   </span><span class="err">│</span>
+<span class="err">│</span><span class="w">  </span><span class="err">└─────────────┘</span><span class="w">  </span><span class="err">└─────────────┘</span><span class="w">                   </span><span class="err">│</span>
+<span class="err">│</span><span class="w">  </span><span class="err">┌─────────────┐</span><span class="w">  </span><span class="err">┌─────────────┐</span><span class="w">                   </span><span class="err">│</span>
+<span class="err">│</span><span class="w">  </span><span class="err">│</span><span class="w">   </span><span class="nx">range</span><span class="w">     </span><span class="err">│</span><span class="w">  </span><span class="err">│</span><span class="w"> </span><span class="nx">row_count</span><span class="w">   </span><span class="err">│</span><span class="w">                   </span><span class="err">│</span>
+<span class="err">│</span><span class="w">  </span><span class="err">│</span><span class="w"> </span><span class="p">(</span><span class="mi">4</span><span class="w"> </span><span class="nx">checks</span><span class="p">)</span><span class="w">  </span><span class="err">│</span><span class="w">  </span><span class="err">│</span><span class="w"> </span><span class="p">(</span><span class="mi">4</span><span class="w"> </span><span class="nx">checks</span><span class="p">)</span><span class="w">  </span><span class="err">│</span><span class="w">                   </span><span class="err">│</span>
+<span class="err">│</span><span class="w">  </span><span class="err">└─────────────┘</span><span class="w">  </span><span class="err">└─────────────┘</span><span class="w">                   </span><span class="err">│</span>
+<span class="err">│</span><span class="w">                                                     </span><span class="err">│</span>
+<span class="err">│</span><span class="w">  </span><span class="nx">Results</span><span class="w"> </span><span class="err">→</span><span class="w"> </span><span class="nx">PostgreSQL</span><span class="w"> </span><span class="nx">ops</span><span class="p">.</span><span class="nx">dq_check_result</span><span class="w">            </span><span class="err">│</span>
+<span class="err">│</span><span class="w">  </span><span class="nx">Status</span><span class="p">:</span><span class="w"> </span><span class="nx">PASS</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="nx">FAIL</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="nx">WARN</span><span class="w">                         </span><span class="err">│</span>
+<span class="err">│</span><span class="w">  </span><span class="nx">Dashboard</span><span class="w"> </span><span class="nx">shows</span><span class="p">:</span><span class="w"> </span><span class="err">✓</span><span class="w"> </span><span class="nx">PASS</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="err">✗</span><span class="w"> </span><span class="nx">FAIL</span><span class="w"> </span><span class="nx">metrics</span><span class="w">           </span><span class="err">│</span>
+<span class="err">└─────────────────────────────────────────────────────┘</span>
+</code></pre></div>
+
+<h3 id="etl-flag-tracking">ETL Flag Tracking</h3>
+<div class="codehilite"><pre><span></span><code><span class="c1">-- PostgreSQL: ops.flag_job_etl</span>
+<span class="c1">-- Theo dõi status từng job</span>
+
+<span class="n">job_name</span><span class="w">         </span><span class="o">|</span><span class="w"> </span><span class="n">layer</span><span class="w">  </span><span class="o">|</span><span class="w"> </span><span class="n">cob_dt</span><span class="w">     </span><span class="o">|</span><span class="w"> </span><span class="n">status</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">started_at</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">finished_at</span>
+<span class="c1">-----------------|--------|------------|--------|------------|------------</span>
+<span class="n">ingest_trips</span><span class="w">     </span><span class="o">|</span><span class="w"> </span><span class="n">bronze</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="mi">2023</span><span class="o">-</span><span class="mi">12</span><span class="o">-</span><span class="mi">31</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">S</span><span class="w">      </span><span class="o">|</span><span class="w"> </span><span class="mi">10</span><span class="p">:</span><span class="mi">00</span><span class="p">:</span><span class="mi">00</span><span class="w">   </span><span class="o">|</span><span class="w"> </span><span class="mi">10</span><span class="p">:</span><span class="mi">05</span><span class="p">:</span><span class="mi">00</span>
+<span class="n">transform_zones</span><span class="w">  </span><span class="o">|</span><span class="w"> </span><span class="n">silver</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="mi">2023</span><span class="o">-</span><span class="mi">12</span><span class="o">-</span><span class="mi">31</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">S</span><span class="w">      </span><span class="o">|</span><span class="w"> </span><span class="mi">10</span><span class="p">:</span><span class="mi">05</span><span class="p">:</span><span class="mi">00</span><span class="w">   </span><span class="o">|</span><span class="w"> </span><span class="mi">10</span><span class="p">:</span><span class="mi">06</span><span class="p">:</span><span class="mi">00</span>
+<span class="n">transform_trips</span><span class="w">  </span><span class="o">|</span><span class="w"> </span><span class="n">silver</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="mi">2023</span><span class="o">-</span><span class="mi">12</span><span class="o">-</span><span class="mi">31</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">S</span><span class="w">      </span><span class="o">|</span><span class="w"> </span><span class="mi">10</span><span class="p">:</span><span class="mi">06</span><span class="p">:</span><span class="mi">00</span><span class="w">   </span><span class="o">|</span><span class="w"> </span><span class="mi">10</span><span class="p">:</span><span class="mi">15</span><span class="p">:</span><span class="mi">00</span>
+<span class="n">daily_revenue</span><span class="w">    </span><span class="o">|</span><span class="w"> </span><span class="n">gold</span><span class="w">   </span><span class="o">|</span><span class="w"> </span><span class="mi">2023</span><span class="o">-</span><span class="mi">12</span><span class="o">-</span><span class="mi">31</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">S</span><span class="w">      </span><span class="o">|</span><span class="w"> </span><span class="mi">10</span><span class="p">:</span><span class="mi">15</span><span class="p">:</span><span class="mi">00</span><span class="w">   </span><span class="o">|</span><span class="w"> </span><span class="mi">10</span><span class="p">:</span><span class="mi">16</span><span class="p">:</span><span class="mi">00</span>
+<span class="n">zone_stats</span><span class="w">       </span><span class="o">|</span><span class="w"> </span><span class="n">gold</span><span class="w">   </span><span class="o">|</span><span class="w"> </span><span class="mi">2023</span><span class="o">-</span><span class="mi">12</span><span class="o">-</span><span class="mi">31</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">R</span><span class="w">      </span><span class="o">|</span><span class="w"> </span><span class="mi">10</span><span class="p">:</span><span class="mi">15</span><span class="p">:</span><span class="mi">00</span><span class="w">   </span><span class="o">|</span><span class="w"> </span><span class="k">NULL</span>
+<span class="n">hourly_patterns</span><span class="w">  </span><span class="o">|</span><span class="w"> </span><span class="n">gold</span><span class="w">   </span><span class="o">|</span><span class="w"> </span><span class="mi">2023</span><span class="o">-</span><span class="mi">12</span><span class="o">-</span><span class="mi">31</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">S</span><span class="w">      </span><span class="o">|</span><span class="w"> </span><span class="mi">10</span><span class="p">:</span><span class="mi">15</span><span class="p">:</span><span class="mi">00</span><span class="w">   </span><span class="o">|</span><span class="w"> </span><span class="mi">10</span><span class="p">:</span><span class="mi">16</span><span class="p">:</span><span class="mi">00</span>
+
+<span class="n">Status</span><span class="p">:</span><span class="w"> </span><span class="n">R</span><span class="o">=</span><span class="n">Running</span><span class="p">,</span><span class="w"> </span><span class="n">S</span><span class="o">=</span><span class="n">Success</span><span class="p">,</span><span class="w"> </span><span class="n">F</span><span class="o">=</span><span class="n">Failed</span>
+</code></pre></div>
+
+<hr />
+<h2 id="7-dashboard-serving-layer">7. Dashboard — Serving Layer</h2>
+<h3 id="cau-hoi_5">Câu hỏi</h3>
+<blockquote>
+<p>"Dashboard hiển thị gì? Kết nối với data source thế nào?"</p>
+</blockquote>
+<h3 id="tra-loi_5">Trả lời</h3>
+<div class="codehilite"><pre><span></span><code><span class="err">┌─────────────────────────────────────────────────────┐</span>
+<span class="err">│</span><span class="w">  </span><span class="n">Streamlit</span><span class="w"> </span><span class="n">Dashboard</span><span class="w"> </span><span class="p">(</span><span class="n">localhost:8501</span><span class="p">)</span><span class="w">                </span><span class="err">│</span>
+<span class="err">│</span><span class="w">                                                     </span><span class="err">│</span>
+<span class="err">│</span><span class="w">  </span><span class="err">┌───────────────────────────────────────────────┐</span><span class="w">  </span><span class="err">│</span>
+<span class="err">│</span><span class="w">  </span><span class="err">│</span><span class="w">  </span><span class="n">Sidebar:</span><span class="w"> </span><span class="n">Language</span><span class="w"> </span><span class="p">(</span><span class="n">EN</span><span class="o">/</span><span class="n">VI</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">Date</span><span class="w"> </span><span class="n">Filter</span><span class="w">      </span><span class="err">│</span><span class="w">  </span><span class="err">│</span>
+<span class="err">│</span><span class="w">  </span><span class="err">└───────────────────────────────────────────────┘</span><span class="w">  </span><span class="err">│</span>
+<span class="err">│</span><span class="w">                                                     </span><span class="err">│</span>
+<span class="err">│</span><span class="w">  </span><span class="err">┌─────────┐</span><span class="w"> </span><span class="err">┌─────────┐</span><span class="w"> </span><span class="err">┌─────────┐</span><span class="w"> </span><span class="err">┌─────────┐</span><span class="w">  </span><span class="err">│</span>
+<span class="err">│</span><span class="w">  </span><span class="err">│</span><span class="w"> </span><span class="err">🚕</span><span class="w"> </span><span class="n">Total</span><span class="err">│</span><span class="w"> </span><span class="err">│</span><span class="w"> </span><span class="err">💰</span><span class="w"> </span><span class="n">Total</span><span class="err">│</span><span class="w"> </span><span class="err">│</span><span class="w"> </span><span class="err">🎫</span><span class="w"> </span><span class="n">Avg</span><span class="w">  </span><span class="err">│</span><span class="w"> </span><span class="err">│</span><span class="w"> </span><span class="err">💵</span><span class="w"> </span><span class="n">Avg</span><span class="w">  </span><span class="err">│</span><span class="w">  </span><span class="err">│</span>
+<span class="err">│</span><span class="w">  </span><span class="err">│</span><span class="w">  </span><span class="n">Trips</span><span class="w">  </span><span class="err">│</span><span class="w"> </span><span class="err">│</span><span class="w"> </span><span class="n">Revenue</span><span class="w"> </span><span class="err">│</span><span class="w"> </span><span class="err">│</span><span class="w">  </span><span class="n">Fare</span><span class="w">   </span><span class="err">│</span><span class="w"> </span><span class="err">│</span><span class="w">  </span><span class="n">Tip</span><span class="w">    </span><span class="err">│</span><span class="w">  </span><span class="err">│</span>
+<span class="err">│</span><span class="w">  </span><span class="err">│</span><span class="w"> </span><span class="mf">74.5</span><span class="n">M</span><span class="w">   </span><span class="err">│</span><span class="w"> </span><span class="err">│</span><span class="w"> </span><span class="nv">$1</span><span class="mf">.88</span><span class="n">B</span><span class="w">  </span><span class="err">│</span><span class="w"> </span><span class="err">│</span><span class="w"> </span><span class="nv">$17</span><span class="mf">.59</span><span class="w">  </span><span class="err">│</span><span class="w"> </span><span class="err">│</span><span class="w"> </span><span class="nv">$3</span><span class="mf">.12</span><span class="w">   </span><span class="err">│</span><span class="w">  </span><span class="err">│</span>
+<span class="err">│</span><span class="w">  </span><span class="err">└─────────┘</span><span class="w"> </span><span class="err">└─────────┘</span><span class="w"> </span><span class="err">└─────────┘</span><span class="w"> </span><span class="err">└─────────┘</span><span class="w">  </span><span class="err">│</span>
+<span class="err">│</span><span class="w">                                                     </span><span class="err">│</span>
+<span class="err">│</span><span class="w">  </span><span class="err">📊</span><span class="w"> </span><span class="n">Q1:</span><span class="w"> </span><span class="n">Daily</span><span class="w"> </span><span class="n">Revenue</span><span class="w"> </span><span class="n">Trends</span><span class="w">                       </span><span class="err">│</span>
+<span class="err">│</span><span class="w">  </span><span class="err">┌───────────────────────────────────────────────┐</span><span class="w">  </span><span class="err">│</span>
+<span class="err">│</span><span class="w">  </span><span class="err">│</span><span class="w">  </span><span class="n">Bar</span><span class="w"> </span><span class="p">(</span><span class="n">trips</span><span class="p">)</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">Line</span><span class="w"> </span><span class="p">(</span><span class="n">revenue</span><span class="p">)</span><span class="w"> </span><span class="n">dual</span><span class="o">-</span><span class="n">axis</span><span class="w"> </span><span class="n">chart</span><span class="w"> </span><span class="err">│</span><span class="w">  </span><span class="err">│</span>
+<span class="err">│</span><span class="w">  </span><span class="err">└───────────────────────────────────────────────┘</span><span class="w">  </span><span class="err">│</span>
+<span class="err">│</span><span class="w">                                                     </span><span class="err">│</span>
+<span class="err">│</span><span class="w">  </span><span class="err">🗺️</span><span class="w"> </span><span class="n">Q2:</span><span class="w"> </span><span class="n">Zone</span><span class="w"> </span><span class="n">Revenue</span><span class="w"> </span><span class="n">Performance</span><span class="w">                   </span><span class="err">│</span>
+<span class="err">│</span><span class="w">  </span><span class="err">┌──────────────────┐</span><span class="w"> </span><span class="err">┌──────────────────────────┐</span><span class="w">  </span><span class="err">│</span>
+<span class="err">│</span><span class="w">  </span><span class="err">│</span><span class="w"> </span><span class="n">Top</span><span class="w"> </span><span class="mi">10</span><span class="w"> </span><span class="n">bar</span><span class="w"> </span><span class="n">chart</span><span class="w"> </span><span class="err">│</span><span class="w"> </span><span class="err">│</span><span class="w"> </span><span class="n">Pickups</span><span class="w"> </span><span class="n">vs</span><span class="w"> </span><span class="n">Revenue</span><span class="w"> </span><span class="n">scatter</span><span class="err">│</span><span class="w">  </span><span class="err">│</span>
+<span class="err">│</span><span class="w">  </span><span class="err">└──────────────────┘</span><span class="w"> </span><span class="err">└──────────────────────────┘</span><span class="w">  </span><span class="err">│</span>
+<span class="err">│</span><span class="w">                                                     </span><span class="err">│</span>
+<span class="err">│</span><span class="w">  </span><span class="err">⏰</span><span class="w"> </span><span class="n">Q3:</span><span class="w"> </span><span class="n">Hourly</span><span class="w"> </span><span class="n">Demand</span><span class="w"> </span><span class="n">Patterns</span><span class="w">                      </span><span class="err">│</span>
+<span class="err">│</span><span class="w">  </span><span class="err">┌──────────────────┐</span><span class="w"> </span><span class="err">┌──────────────────────────┐</span><span class="w">  </span><span class="err">│</span>
+<span class="err">│</span><span class="w">  </span><span class="err">│</span><span class="w"> </span><span class="n">Trips</span><span class="w"> </span><span class="n">by</span><span class="w"> </span><span class="n">hour</span><span class="w">    </span><span class="err">│</span><span class="w"> </span><span class="err">│</span><span class="w"> </span><span class="n">Avg</span><span class="w"> </span><span class="n">fare</span><span class="w"> </span><span class="n">by</span><span class="w"> </span><span class="n">hour</span><span class="w"> </span><span class="p">(</span><span class="n">line</span><span class="p">)</span><span class="w">   </span><span class="err">│</span><span class="w">  </span><span class="err">│</span>
+<span class="err">│</span><span class="w">  </span><span class="err">└──────────────────┘</span><span class="w"> </span><span class="err">└──────────────────────────┘</span><span class="w">  </span><span class="err">│</span>
+<span class="err">│</span><span class="w">                                                     </span><span class="err">│</span>
+<span class="err">│</span><span class="w">  </span><span class="err">✅</span><span class="w"> </span><span class="n">Data</span><span class="w"> </span><span class="n">Quality</span><span class="w"> </span><span class="n">Status</span><span class="w">                             </span><span class="err">│</span>
+<span class="err">│</span><span class="w">  </span><span class="err">┌───────────────────────────────────────────────┐</span><span class="w">  </span><span class="err">│</span>
+<span class="err">│</span><span class="w">  </span><span class="err">│</span><span class="w">  </span><span class="n">DQ</span><span class="w"> </span><span class="n">Results</span><span class="w"> </span><span class="n">Table</span><span class="w"> </span><span class="p">(</span><span class="n">from</span><span class="w"> </span><span class="n">PostgreSQL</span><span class="p">)</span><span class="w">           </span><span class="err">│</span><span class="w">  </span><span class="err">│</span>
+<span class="err">│</span><span class="w">  </span><span class="err">└───────────────────────────────────────────────┘</span><span class="w">  </span><span class="err">│</span>
+<span class="err">└─────────────────────────────────────────────────────┘</span>
+</code></pre></div>
+
+<h3 id="code-connection">Code Connection</h3>
+<div class="codehilite"><pre><span></span><code><span class="c1"># Dashboard kết nối Trino (Gold) + PostgreSQL (DQ)</span>
+
+<span class="c1"># Trino → Gold layer</span>
+<span class="nd">@st</span><span class="o">.</span><span class="n">cache_resource</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">get_trino_connection</span><span class="p">():</span>
+    <span class="k">return</span> <span class="n">trino_connect</span><span class="p">(</span><span class="n">host</span><span class="o">=</span><span class="s2">&quot;trino&quot;</span><span class="p">,</span> <span class="n">port</span><span class="o">=</span><span class="mi">8080</span><span class="p">,</span> <span class="n">catalog</span><span class="o">=</span><span class="s2">&quot;lakehouse&quot;</span><span class="p">,</span> <span class="n">schema</span><span class="o">=</span><span class="s2">&quot;gold&quot;</span><span class="p">)</span>
+
+<span class="c1"># PostgreSQL → DQ results</span>
+<span class="nd">@st</span><span class="o">.</span><span class="n">cache_resource</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">get_pg_connection</span><span class="p">():</span>
+    <span class="k">return</span> <span class="n">psycopg2</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="n">host</span><span class="o">=</span><span class="s2">&quot;postgres&quot;</span><span class="p">,</span> <span class="n">port</span><span class="o">=</span><span class="mi">5432</span><span class="p">,</span> <span class="o">...</span><span class="p">)</span>
+</code></pre></div>
+
+<hr />
+<h2 id="8-cicd-devops">8. CI/CD &amp; DevOps</h2>
+<h3 id="cau-hoi_6">Câu hỏi</h3>
+<blockquote>
+<p>"CI/CD pipeline kiểm tra những gì?"</p>
+</blockquote>
+<h3 id="tra-loi_6">Trả lời</h3>
+<div class="codehilite"><pre><span></span><code>┌─────────────────────────────────────────────────────┐
+│  GitHub Actions CI Pipeline                          │
+│  Trigger: Push to main/develop                       │
+│                                                     │
+│  ┌─────────────┐  ┌─────────────┐  ┌─────────────┐ │
+│  │ Lint &amp;      │  │ Unit Tests  │  │ Integration │ │
+│  │ Format      │  │ (PySpark)   │  │ Tests       │ │
+│  │ ruff+black  │  │ pytest      │  │ pytest      │ │
+│  └──────┬──────┘  └──────┬──────┘  └──────┬──────┘ │
+│         │                │                │         │
+│  ┌──────▼──────┐  ┌──────▼──────┐  ┌──────▼──────┐ │
+│  │ Security    │  │ Docker      │  │ Full Stack  │ │
+│  │ Scan        │  │ Build       │  │ Validation  │ │
+│  │ secrets     │  │ 3 images    │  │ (main only) │ │
+│  └─────────────┘  └─────────────┘  └─────────────┘ │
+└─────────────────────────────────────────────────────┘
+</code></pre></div>
+
+<table>
+<thead>
+<tr>
+<th>Job</th>
+<th>Tool</th>
+<th>Kiểm tra</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Lint</strong></td>
+<td>ruff</td>
+<td>Code style, unused imports, syntax</td>
+</tr>
+<tr>
+<td><strong>Format</strong></td>
+<td>black</td>
+<td>Consistent formatting (100 char line)</td>
+</tr>
+<tr>
+<td><strong>Unit Tests</strong></td>
+<td>pytest + PySpark</td>
+<td>Surrogate key, DQ filter, schema</td>
+</tr>
+<tr>
+<td><strong>Integration</strong></td>
+<td>pytest</td>
+<td>Project structure, configs, no hardcoded secrets</td>
+</tr>
+<tr>
+<td><strong>Security</strong></td>
+<td>grep</td>
+<td>Scan for passwords, API keys in code</td>
+</tr>
+<tr>
+<td><strong>Docker Build</strong></td>
+<td>docker compose</td>
+<td>Build 3 custom images (Spark, Airflow, Streamlit)</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="9-troubleshooting-trade-offs">9. Troubleshooting &amp; Trade-offs</h2>
+<h3 id="cau-hoi_7">Câu hỏi</h3>
+<blockquote>
+<p>"Nếu Spark OOM thì xử lý thế nào? Trade-offs của dự án?"</p>
+</blockquote>
+<h3 id="tra-loi_7">Trả lời</h3>
+<h3 id="common-failures">Common Failures</h3>
+<table>
+<thead>
+<tr>
+<th>Issue</th>
+<th>Cause</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Spark OOM</strong></td>
+<td>Executor memory quá thấp</td>
+<td>Tăng <code>spark.executor.memory</code> lên 2g</td>
+</tr>
+<tr>
+<td><strong>MinIO connection</strong></td>
+<td>Service chưa ready</td>
+<td>Kiểm tra health check, restart</td>
+</tr>
+<tr>
+<td><strong>Iceberg timeout</strong></td>
+<td>REST catalog overloaded</td>
+<td>Tăng timeout, check network</td>
+</tr>
+<tr>
+<td><strong>DAG not showing</strong></td>
+<td>Syntax error hoặc mount sai</td>
+<td>Kiểm tra logs <code>docker compose logs airflow-scheduler</code></td>
+</tr>
+<tr>
+<td><strong>Trino catalog not found</strong></td>
+<td>REST catalog chưa expose</td>
+<td>Kiểm tra <code>http://localhost:8181/v1/config</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="trade-offs">Trade-offs</h3>
+<table>
+<thead>
+<tr>
+<th>Quyết định</th>
+<th>Advantage</th>
+<th>Disadvantage</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>1 Worker Spark</strong></td>
+<td>Đơn giản, ít resource</td>
+<td>Chậm hơn với multi-node</td>
+</tr>
+<tr>
+<td><strong>MinIO thay vì S3</strong></td>
+<td>Local, free, S3-compatible</td>
+<td>Không production-ready</td>
+</tr>
+<tr>
+<td><strong>SCD Type 1 cho zones</strong></td>
+<td>Đơn giản, không duplicate</td>
+<td>Không giữ history</td>
+</tr>
+<tr>
+<td><strong>Manual trigger DAG</strong></td>
+<td>Đơn giản cho demo</td>
+<td>Không auto-schedule</td>
+</tr>
+<tr>
+<td><strong>Streamlit thay vì Grafana</strong></td>
+<td>Python-native, Plotly</td>
+<td>Không production-grade</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="10-huong-dan-chay-demo-thuc-te">10. Hướng dẫn chạy Demo thực tế</h2>
+<h3 id="chuan-bi-truoc-buoi-phong-van">Chuẩn bị (Trước buổi phỏng vấn)</h3>
+<div class="codehilite"><pre><span></span><code><span class="c1"># 1. Clone repo</span>
+git<span class="w"> </span>clone<span class="w"> </span>https://github.com/minzi03/nexlab_data_platform.git
+<span class="nb">cd</span><span class="w"> </span>nexlab_data_platform
+
+<span class="c1"># 2. Setup environment</span>
+cp<span class="w"> </span>.env.example<span class="w"> </span>.env
+<span class="c1"># Edit .env với secrets</span>
+
+<span class="c1"># 3. Download data (~18GB)</span>
+make<span class="w"> </span>download
+
+<span class="c1"># 4. Start all services</span>
+make<span class="w"> </span>up
+<span class="c1"># Đợi ~2 phút cho tất cả services healthy</span>
+
+<span class="c1"># 5. Verify services</span>
+docker<span class="w"> </span>compose<span class="w"> </span>ps
+<span class="c1"># Tất cả services nên ở status &quot;Up&quot;</span>
+</code></pre></div>
+
+<h3 id="demo-flow-trong-buoi-phong-van">Demo Flow (Trong buổi phỏng vấn)</h3>
+<h4 id="phase-1-architecture-overview-5-phut">Phase 1: Architecture Overview (5 phút)</h4>
+<div class="codehilite"><pre><span></span><code><span class="c1"># Show project structure</span>
+tree<span class="w"> </span>-L<span class="w"> </span><span class="m">2</span><span class="w"> </span>-I<span class="w"> </span><span class="s1">&#39;__pycache__|.pyc|.ruff_cache&#39;</span>
+
+<span class="c1"># Show docker-compose services</span>
+docker<span class="w"> </span>compose<span class="w"> </span>ps
+
+<span class="c1"># Show all services running</span>
+docker<span class="w"> </span>compose<span class="w"> </span>logs<span class="w"> </span>--tail<span class="o">=</span><span class="m">5</span>
+</code></pre></div>
+
+<p><strong>Talking points:</strong>
+- "Medallion Architecture với 3 tầng: Bronze → Silver → Gold"
+- "10 Docker services, ~7GB RAM total"
+- "Iceberg REST Catalog cho multi-engine access"</p>
+<h4 id="phase-2-pipeline-demo-10-phut">Phase 2: Pipeline Demo (10 phút)</h4>
+<div class="codehilite"><pre><span></span><code><span class="c1"># Show DAG structure</span>
+cat<span class="w"> </span>dags/nyctlc_pipeline_dag.py<span class="w"> </span><span class="p">|</span><span class="w"> </span>head<span class="w"> </span>-50
+
+<span class="c1"># Show ETL jobs</span>
+ls<span class="w"> </span>-la<span class="w"> </span>jobs/bronze/<span class="w"> </span>jobs/silver/<span class="w"> </span>jobs/gold/
+
+<span class="c1"># Trigger pipeline via Airflow UI</span>
+<span class="c1"># → Mở browser: http://localhost:8080</span>
+<span class="c1"># → Login: admin/admin</span>
+<span class="c1"># → Tìm DAG: nyctlc_pipeline_dag</span>
+<span class="c1"># → Click &quot;Trigger DAG&quot;</span>
+
+<span class="c1"># Monitor progress</span>
+docker<span class="w"> </span>compose<span class="w"> </span>logs<span class="w"> </span>-f<span class="w"> </span>airflow-scheduler
+</code></pre></div>
+
+<p><strong>Talking points:</strong>
+- "Bronze: append-only, metadata columns"
+- "Silver: SHA-256 surrogate key, DQ filtering"
+- "Gold: pre-aggregated marts cho dashboard"</p>
+<h4 id="phase-3-data-quality-demo-5-phut">Phase 3: Data Quality Demo (5 phút)</h4>
+<div class="codehilite"><pre><span></span><code><span class="c1"># Show DQ results in PostgreSQL</span>
+docker<span class="w"> </span>compose<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>postgres<span class="w"> </span>psql<span class="w"> </span>-U<span class="w"> </span>nexlab<span class="w"> </span>-d<span class="w"> </span>nexlab_airflow<span class="w"> </span>-c<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span><span class="s2">&quot;SELECT check_name, status, actual_value FROM ops.dq_check_result ORDER BY created_at DESC LIMIT 18;&quot;</span>
+
+<span class="c1"># Show ETL flags</span>
+docker<span class="w"> </span>compose<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>postgres<span class="w"> </span>psql<span class="w"> </span>-U<span class="w"> </span>nexlab<span class="w"> </span>-d<span class="w"> </span>nexlab_airflow<span class="w"> </span>-c<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span><span class="s2">&quot;SELECT * FROM ops.flag_job_etl ORDER BY started_at;&quot;</span>
+</code></pre></div>
+
+<p><strong>Talking points:</strong>
+- "18 DQ checks: not_null, uniqueness, range, row_count"
+- "ETL flag tracking: R → S/F status"
+- "Idempotent: overwritePartitions cho Silver/Gold"</p>
+<h4 id="phase-4-dashboard-demo-5-phut">Phase 4: Dashboard Demo (5 phút)</h4>
+<div class="codehilite"><pre><span></span><code><span class="c1"># Show dashboard</span>
+<span class="c1"># → Mở browser: http://localhost:8501</span>
+
+<span class="c1"># Show Trino query</span>
+docker<span class="w"> </span>compose<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>trino<span class="w"> </span>trino<span class="w"> </span>--catalog<span class="w"> </span>lakehouse<span class="w"> </span>--schema<span class="w"> </span>gold<span class="w"> </span>-e<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span><span class="s2">&quot;SELECT trip_date, total_trips, total_revenue FROM gold.mart_daily_revenue WHERE cob_dt = DATE &#39;2023-12-31&#39; ORDER BY trip_date LIMIT 10;&quot;</span>
+</code></pre></div>
+
+<p><strong>Talking points:</strong>
+- "Streamlit + Plotly, bilingual EN/VI"
+- "Queries Trino (Gold) + PostgreSQL (DQ)"
+- "4 KPI cards + 3 chart sections"</p>
+<h4 id="phase-5-code-review-10-phut">Phase 5: Code Review (10 phút)</h4>
+<div class="codehilite"><pre><span></span><code><span class="c1"># Show code quality</span>
+ruff<span class="w"> </span>check<span class="w"> </span>.
+black<span class="w"> </span>--check<span class="w"> </span>.
+
+<span class="c1"># Show tests</span>
+pytest<span class="w"> </span>tests/<span class="w"> </span>-v
+
+<span class="c1"># Show CI/CD</span>
+cat<span class="w"> </span>.github/workflows/ci.yml
+</code></pre></div>
+
+<p><strong>Talking points:</strong>
+- "ruff + black cho code quality"
+- "pytest + PySpark cho unit tests"
+- "GitHub Actions: lint, test, security, Docker build"</p>
+<h4 id="phase-6-qa-prep-5-phut">Phase 6: Q&amp;A Prep (5 phút)</h4>
+<div class="codehilite"><pre><span></span><code><span class="c1"># Show interview Q&amp;A prep</span>
+cat<span class="w"> </span>docs/solution/qa_interview.md<span class="w"> </span><span class="p">|</span><span class="w"> </span>head<span class="w"> </span>-100
+</code></pre></div>
+
+<p><strong>Talking points:</strong>
+- "24 câu hỏi phỏng vấn đã prepare"
+- "Cover: Iceberg, Spark, Trino, MinIO, Docker, etc."
+- "Trade-offs và alternatives"</p>
+<h3 id="ket-thuc-demo">Kết thúc Demo</h3>
+<div class="codehilite"><pre><span></span><code><span class="c1"># Stop services</span>
+make<span class="w"> </span>down
+
+<span class="c1"># Summary</span>
+<span class="nb">echo</span><span class="w"> </span><span class="s2">&quot;✅ Demo hoàn tất!&quot;</span>
+<span class="nb">echo</span><span class="w"> </span><span class="s2">&quot;📊 78M+ records processed&quot;</span>
+<span class="nb">echo</span><span class="w"> </span><span class="s2">&quot;🔄 Idempotent pipeline&quot;</span>
+<span class="nb">echo</span><span class="w"> </span><span class="s2">&quot;✅ 18 DQ checks passed&quot;</span>
+<span class="nb">echo</span><span class="w"> </span><span class="s2">&quot;📈 Dashboard EN/VI&quot;</span>
+</code></pre></div>
+
+<hr />
+<h2 id="tong-ket-cho-buoi-phong-van">Tổng kết cho buổi phỏng vấn</h2>
+<table>
+<thead>
+<tr>
+<th>Category</th>
+<th>Talking Point</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Problem</strong></td>
+<td>78M taxi trips → 3 business questions</td>
+</tr>
+<tr>
+<td><strong>Architecture</strong></td>
+<td>Medallion (Bronze→Silver→Gold) + Iceberg Lakehouse</td>
+</tr>
+<tr>
+<td><strong>Tech Stack</strong></td>
+<td>Spark, Iceberg, Trino, MinIO, Airflow, PostgreSQL, Streamlit</td>
+</tr>
+<tr>
+<td><strong>Data Model</strong></td>
+<td>Star Schema: fact_trips + dim_zones</td>
+</tr>
+<tr>
+<td><strong>Pipeline</strong></td>
+<td>6 Spark jobs + 1 DQ check, idempotent</td>
+</tr>
+<tr>
+<td><strong>Quality</strong></td>
+<td>18 DQ checks, ETL flag tracking, structured logging</td>
+</tr>
+<tr>
+<td><strong>Serving</strong></td>
+<td>Streamlit dashboard bilingual (EN/VI)</td>
+</tr>
+<tr>
+<td><strong>DevOps</strong></td>
+<td>Docker Compose (10 services), GitHub Actions CI/CD</td>
+</tr>
+<tr>
+<td><strong>Trade-offs</strong></td>
+<td>1 worker, MinIO vs S3, SCD Type 1, manual trigger</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<p><strong>Author</strong>: Nguyen Minh Duy
+<strong>Date</strong>: 2026-07-30
+<strong>Context</strong>: Nexlab Data Engineer Entrance Test — Demo Walkthrough</p></body></html>
