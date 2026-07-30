@@ -6,6 +6,7 @@ Logs include timestamp, level, job name, and structured context.
 """
 
 import sys
+
 import structlog
 
 

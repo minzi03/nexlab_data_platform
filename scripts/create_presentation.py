@@ -4,16 +4,15 @@ NYC TLC Trip Data Lakehouse — Bài test nhập môn Nexlab Data Engineer
 """
 
 import sys
-sys.stdout.reconfigure(encoding='utf-8')
 
 from pptx import Presentation
-from pptx.util import Inches, Pt
-from copy import deepcopy
+
+sys.stdout.reconfigure(encoding="utf-8")
 
 
 def create_presentation():
     # Load template
-    prs = Presentation('docs/task/Nexlab_Slide_Template_2026.pptx')
+    prs = Presentation("docs/task/Nexlab_Slide_Template_2026.pptx")
 
     # Get slide layouts
     layouts = {}
@@ -24,13 +23,15 @@ def create_presentation():
 
     # Remove existing slides (keep template layouts)
     while len(prs.slides) > 0:
-        rId = prs.slides._sldIdLst[0].get('{http://schemas.openxmlformats.org/officeDocument/2006/relationships}id')
-        if rId:
-            prs.part.drop_rel(rId)
+        rid = prs.slides._sldIdLst[0].get(
+            "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}id"
+        )
+        if rid:
+            prs.part.drop_rel(rid)
         prs.slides._sldIdLst.remove(prs.slides._sldIdLst[0])
 
     # === SLIDE 1: COVER ===
-    slide = prs.slides.add_slide(layouts['COVER_DARK'])
+    slide = prs.slides.add_slide(layouts["COVER_DARK"])
     for shape in slide.placeholders:
         if shape.placeholder_format.idx == 0:  # First text placeholder
             shape.text = "NEXLAB TECHNOLOGY"
@@ -42,7 +43,7 @@ def create_presentation():
             shape.text = "Nguyen Minh Duy · 2026 · INTERNAL"
 
     # === SLIDE 2: SECTION 01 - TONG QUAN ===
-    slide = prs.slides.add_slide(layouts['SECTION_DIVIDER'])
+    slide = prs.slides.add_slide(layouts["SECTION_DIVIDER"])
     for shape in slide.placeholders:
         if shape.placeholder_format.idx == 0:
             shape.text = "01"
@@ -52,7 +53,7 @@ def create_presentation():
             shape.text = "Project Overview\nBài toán kinh doanh và phạm vi dự án"
 
     # === SLIDE 3: BAI TOAN KINH DOANH ===
-    slide = prs.slides.add_slide(layouts['TITLE_BODY'])
+    slide = prs.slides.add_slide(layouts["TITLE_BODY"])
     for shape in slide.placeholders:
         if shape.placeholder_format.idx == 0:
             shape.text = "BÀI TOÁN KINH DOANH\nBusiness Problem"
@@ -72,7 +73,7 @@ def create_presentation():
             )
 
     # === SLIDE 4: KEY METRICS ===
-    slide = prs.slides.add_slide(layouts['FOUR_METRICS'])
+    slide = prs.slides.add_slide(layouts["FOUR_METRICS"])
     for shape in slide.placeholders:
         if shape.placeholder_format.idx == 0:
             shape.text = "SỐ LIỆU · KEY METRICS\nDữ liệu và kết quả đạt được"
@@ -82,7 +83,7 @@ def create_presentation():
         ("78M+", "Tổng records\nTOTAL RECORDS"),
         ("7", "Iceberg tables\nTABLES"),
         ("18", "DQ checks\nQUALITY CHECKS"),
-        ("27'", "Pipeline runtime\nFULL YEAR")
+        ("27'", "Pipeline runtime\nFULL YEAR"),
     ]
 
     metric_idx = 1
@@ -97,7 +98,7 @@ def create_presentation():
             metric_idx += 1
 
     # === SLIDE 5: SECTION 02 - KIEN TRUC ===
-    slide = prs.slides.add_slide(layouts['SECTION_DIVIDER'])
+    slide = prs.slides.add_slide(layouts["SECTION_DIVIDER"])
     for shape in slide.placeholders:
         if shape.placeholder_format.idx == 0:
             shape.text = "02"
@@ -107,13 +108,13 @@ def create_presentation():
             shape.text = "Architecture & Tech Stack\nLựa chọn công nghệ và lý do"
 
     # === SLIDE 6: ARCHITECTURE DIAGRAM ===
-    slide = prs.slides.add_slide(layouts['IMAGE_DIAGRAM'])
+    slide = prs.slides.add_slide(layouts["IMAGE_DIAGRAM"])
     for shape in slide.placeholders:
         if shape.placeholder_format.idx == 0:
             shape.text = "SƠ ĐỒ · DIAGRAM\nKiến trúc tổng quan Medallion Architecture"
 
     # === SLIDE 7: TECH STACK (Two Column) ===
-    slide = prs.slides.add_slide(layouts['TWO_COLUMN'])
+    slide = prs.slides.add_slide(layouts["TWO_COLUMN"])
     for shape in slide.placeholders:
         if shape.placeholder_format.idx == 0:
             shape.text = "TECH STACK\nLựa chọn công nghệ"
@@ -140,7 +141,7 @@ def create_presentation():
             )
 
     # === SLIDE 8: SECTION 03 - MO HINH DU LIEU ===
-    slide = prs.slides.add_slide(layouts['SECTION_DIVIDER'])
+    slide = prs.slides.add_slide(layouts["SECTION_DIVIDER"])
     for shape in slide.placeholders:
         if shape.placeholder_format.idx == 0:
             shape.text = "03"
@@ -150,7 +151,7 @@ def create_presentation():
             shape.text = "Data Model\nStar Schema với Fact + Dimension tables"
 
     # === SLIDE 9: DATA LAYER SUMMARY ===
-    slide = prs.slides.add_slide(layouts['FOUR_METRICS'])
+    slide = prs.slides.add_slide(layouts["FOUR_METRICS"])
     for shape in slide.placeholders:
         if shape.placeholder_format.idx == 0:
             shape.text = "DATA LAYER SUMMARY\nKết quả từng lớp dữ liệu"
@@ -159,7 +160,7 @@ def create_presentation():
         ("78M rows", "BRONZE\nyellow_trips"),
         ("74M rows", "SILVER\nfact_trips"),
         ("747 rows", "GOLD\ndaily_revenue"),
-        ("6,328 rows", "GOLD\nzone_stats")
+        ("6,328 rows", "GOLD\nzone_stats"),
     ]
 
     metric_idx = 1
@@ -174,7 +175,7 @@ def create_presentation():
             metric_idx += 1
 
     # === SLIDE 10: SECTION 04 - PIPELINE ===
-    slide = prs.slides.add_slide(layouts['SECTION_DIVIDER'])
+    slide = prs.slides.add_slide(layouts["SECTION_DIVIDER"])
     for shape in slide.placeholders:
         if shape.placeholder_format.idx == 0:
             shape.text = "04"
@@ -184,7 +185,7 @@ def create_presentation():
             shape.text = "Pipeline Design\nAirflow DAG với 7 tasks"
 
     # === SLIDE 11: DAG STRUCTURE ===
-    slide = prs.slides.add_slide(layouts['TITLE_BODY'])
+    slide = prs.slides.add_slide(layouts["TITLE_BODY"])
     for shape in slide.placeholders:
         if shape.placeholder_format.idx == 0:
             shape.text = "DAG STRUCTURE\nAirflow DAG: nyctlc_pipeline_dag"
@@ -206,7 +207,7 @@ def create_presentation():
             )
 
     # === SLIDE 12: IDEMPOTENCY ===
-    slide = prs.slides.add_slide(layouts['TWO_COLUMN'])
+    slide = prs.slides.add_slide(layouts["TWO_COLUMN"])
     for shape in slide.placeholders:
         if shape.placeholder_format.idx == 0:
             shape.text = "IDEMPOTENCY & FAILURE HANDLING\nĐảm bảo chạy lại không bị duplicate"
@@ -230,7 +231,7 @@ def create_presentation():
             )
 
     # === SLIDE 13: SECTION 05 - DATA QUALITY ===
-    slide = prs.slides.add_slide(layouts['SECTION_DIVIDER'])
+    slide = prs.slides.add_slide(layouts["SECTION_DIVIDER"])
     for shape in slide.placeholders:
         if shape.placeholder_format.idx == 0:
             shape.text = "05"
@@ -240,7 +241,7 @@ def create_presentation():
             shape.text = "Quality Framework\n18 DQ checks + 3 observability metrics"
 
     # === SLIDE 14: DQ CHECKS ===
-    slide = prs.slides.add_slide(layouts['TITLE_BODY'])
+    slide = prs.slides.add_slide(layouts["TITLE_BODY"])
     for shape in slide.placeholders:
         if shape.placeholder_format.idx == 0:
             shape.text = "DATA QUALITY — 18 CHECKS\nKiểm tra chất lượng dữ liệu"
@@ -263,7 +264,7 @@ def create_presentation():
             )
 
     # === SLIDE 15: OBSERVABILITY ===
-    slide = prs.slides.add_slide(layouts['THREE_CARDS'])
+    slide = prs.slides.add_slide(layouts["THREE_CARDS"])
     for shape in slide.placeholders:
         if shape.placeholder_format.idx == 0:
             shape.text = "OBSERVABILITY · 3 METRICS\nTheo dõi pipeline"
@@ -273,7 +274,7 @@ def create_presentation():
     cards = [
         ("Job Duration", "structlog timestamp at start/end\nTracked per pipeline stage"),
         ("Records Processed", "Count at each transformation\nVolume monitoring"),
-        ("DQ Pass Rate", "% of checks passing\nQuality trending")
+        ("DQ Pass Rate", "% of checks passing\nQuality trending"),
     ]
 
     for shape in slide.placeholders:
@@ -287,7 +288,7 @@ def create_presentation():
             card_idx += 1
 
     # === SLIDE 16: SECTION 06 - DASHBOARD ===
-    slide = prs.slides.add_slide(layouts['SECTION_DIVIDER'])
+    slide = prs.slides.add_slide(layouts["SECTION_DIVIDER"])
     for shape in slide.placeholders:
         if shape.placeholder_format.idx == 0:
             shape.text = "06"
@@ -297,7 +298,7 @@ def create_presentation():
             shape.text = "Serving Layer\nStreamlit Dashboard EN/VI"
 
     # === SLIDE 17: DASHBOARD FEATURES ===
-    slide = prs.slides.add_slide(layouts['TITLE_BODY'])
+    slide = prs.slides.add_slide(layouts["TITLE_BODY"])
     for shape in slide.placeholders:
         if shape.placeholder_format.idx == 0:
             shape.text = "DASHBOARD — STREAMLIT\nhttp://localhost:8501"
@@ -318,7 +319,7 @@ def create_presentation():
             )
 
     # === SLIDE 18: KPI SUMMARY ===
-    slide = prs.slides.add_slide(layouts['FOUR_METRICS'])
+    slide = prs.slides.add_slide(layouts["FOUR_METRICS"])
     for shape in slide.placeholders:
         if shape.placeholder_format.idx == 0:
             shape.text = "KPI SUMMARY\nKết quả hiển thị trên dashboard"
@@ -327,7 +328,7 @@ def create_presentation():
         ("74,524,087", "Tổng chuyến đi\nTOTAL TRIPS"),
         ("$1.88B", "Tổng doanh thu\nTOTAL REVENUE"),
         ("$17.59", "Giá vé TB\nAVG FARE"),
-        ("$3.12", "Tiền boa TB\nAVG TIP")
+        ("$3.12", "Tiền boa TB\nAVG TIP"),
     ]
 
     metric_idx = 1
@@ -342,7 +343,7 @@ def create_presentation():
             metric_idx += 1
 
     # === SLIDE 19: SECTION 07 - TRADE-OFFS ===
-    slide = prs.slides.add_slide(layouts['SECTION_DIVIDER'])
+    slide = prs.slides.add_slide(layouts["SECTION_DIVIDER"])
     for shape in slide.placeholders:
         if shape.placeholder_format.idx == 0:
             shape.text = "07"
@@ -352,7 +353,7 @@ def create_presentation():
             shape.text = "Conclusion\nNhững quyết định kỹ thuật và hướng cải thiện"
 
     # === SLIDE 20: TRADE-OFFS ===
-    slide = prs.slides.add_slide(layouts['TWO_COLUMN'])
+    slide = prs.slides.add_slide(layouts["TWO_COLUMN"])
     for shape in slide.placeholders:
         if shape.placeholder_format.idx == 0:
             shape.text = "TRADE-OFFS\nNhững quyết định kỹ thuật"
@@ -378,7 +379,7 @@ def create_presentation():
             )
 
     # === SLIDE 21: KET LUAN ===
-    slide = prs.slides.add_slide(layouts['TITLE_BODY'])
+    slide = prs.slides.add_slide(layouts["TITLE_BODY"])
     for shape in slide.placeholders:
         if shape.placeholder_format.idx == 0:
             shape.text = "KẾT LUẬN\nSummary"
@@ -400,7 +401,7 @@ def create_presentation():
             )
 
     # === SLIDE 22: CLOSING ===
-    slide = prs.slides.add_slide(layouts['CLOSING_DARK'])
+    slide = prs.slides.add_slide(layouts["CLOSING_DARK"])
     for shape in slide.placeholders:
         if shape.placeholder_format.idx == 0:
             shape.text = "CẢM ƠN!\nThank you!"
@@ -410,7 +411,7 @@ def create_presentation():
             shape.text = "nexlab.tech · hello@nexlab.tech · Ho Chi Minh City, Vietnam"
 
     # Save presentation
-    output_path = 'docs/solution/NYC_TLC_Presentation.pptx'
+    output_path = "docs/solution/NYC_TLC_Presentation.pptx"
     prs.save(output_path)
     print(f"Presentation saved to: {output_path}")
     print(f"Total slides: {len(prs.slides)}")

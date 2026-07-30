@@ -13,16 +13,15 @@ Usage:
 
 import argparse
 import sys
-from pathlib import Path
 from datetime import datetime
+from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from pyspark.sql import functions as F
-from shared.spark_session import get_spark_session
 from shared.logger import get_logger
 from shared.ops import set_flag
-
+from shared.spark_session import get_spark_session
 
 # ─── Constants ───────────────────────────────────────────────────────────────
 BRONZE_TABLE = "lakehouse.bronze.taxi_zones"
@@ -54,8 +53,7 @@ def transform_zones(spark, cob_dt: str, logger):
     now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
     zones_df = (
-        bronze_df
-        .select(
+        bronze_df.select(
             F.col("LocationID").cast("int").alias("zone_id"),
             F.col("Zone").alias("zone_name"),
             F.col("Borough").alias("borough"),

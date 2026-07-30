@@ -16,19 +16,19 @@ Usage:
         --input_path /opt/project/data/raw \\
         --cob_dt 2023-12-31
 """
+
 from __future__ import annotations
 
 import argparse
 import sys
 from pathlib import Path
-from datetime import datetime
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from pyspark.sql import functions as F
-from shared.spark_session import get_spark_session
 from shared.logger import get_logger
 from shared.ops import set_flag
+from shared.spark_session import get_spark_session
 
 # ─── Constants ───────────────────────────────────────────────────────────────
 BRONZE_TABLE = "lakehouse.bronze.yellow_trips"
@@ -63,14 +63,18 @@ def parse_arguments():
     parser = argparse.ArgumentParser(description="Bronze Ingestion — NYC TLC Trips")
     parser.add_argument("--input_path", required=True, help="Path to raw Parquet files")
     parser.add_argument("--cob_dt", required=True, help="Business date (YYYY-MM-DD)")
-    parser.add_argument("--months", nargs="*", type=int, default=None,
-                        help="Specific months to ingest (1-12). Default: all available.")
+    parser.add_argument(
+        "--months",
+        nargs="*",
+        type=int,
+        default=None,
+        help="Specific months to ingest (1-12). Default: all available.",
+    )
     return parser.parse_args()
 
 
 def validate_input(spark, input_path: str, logger):
     """Validate that input path exists and contains Parquet files."""
-    from pyspark.sql import functions as F
 
     try:
         df = spark.read.parquet(input_path)
@@ -97,10 +101,10 @@ def ingest_trips(spark, input_path: str, cob_dt: str, months: list[int], logger)
     # Build the input path pattern
     if months:
         # Read specific months
-        paths = [f"{input_path}/yellow_tripdata_2023-{m:02d}.parquet" for m in months]
+        [f"{input_path}/yellow_tripdata_2023-{m:02d}.parquet" for m in months]
     else:
         # Read all parquet files (use glob to exclude CSV)
-        paths = f"{input_path}/*.parquet"
+        pass
 
     # Read Parquet files individually to avoid mixed INT32/INT64 schema conflicts
     # Spark fails when merging schemas across files with different physical types
@@ -140,8 +144,7 @@ def ingest_trips(spark, input_path: str, cob_dt: str, months: list[int], logger)
 
     # Add metadata columns
     enriched_df = (
-        trip_df
-        .withColumn("_source_file", F.input_file_name())
+        trip_df.withColumn("_source_file", F.input_file_name())
         .withColumn("_ingested_at", F.current_timestamp())
         .withColumn("cob_dt", F.lit(cob_dt).cast("date"))
     )
@@ -174,7 +177,14 @@ def ingest_trips(spark, input_path: str, cob_dt: str, months: list[int], logger)
             enriched_df = enriched_df.withColumnRenamed(old_name, new_name)
 
     # Cast all columns to explicit types to avoid schema mismatch
-    from pyspark.sql.types import IntegerType, LongType, DoubleType, StringType, TimestampType, DateType
+    from pyspark.sql.types import (
+        DateType,
+        DoubleType,
+        LongType,
+        StringType,
+        TimestampType,
+    )
+
     type_map = {
         "vendor_id": LongType(),
         "tpep_pickup_datetime": TimestampType(),
@@ -215,10 +225,14 @@ def ingest_trips(spark, input_path: str, cob_dt: str, months: list[int], logger)
 
     if table_exists:
         enriched_df.writeTo(BRONZE_TABLE).append()
-        logger.info("bronze_ingest_complete", table=BRONZE_TABLE, records=record_count, mode="append")
+        logger.info(
+            "bronze_ingest_complete", table=BRONZE_TABLE, records=record_count, mode="append"
+        )
     else:
         enriched_df.writeTo(BRONZE_TABLE).createOrReplace()
-        logger.info("bronze_ingest_complete", table=BRONZE_TABLE, records=record_count, mode="create")
+        logger.info(
+            "bronze_ingest_complete", table=BRONZE_TABLE, records=record_count, mode="create"
+        )
     return record_count
 
 

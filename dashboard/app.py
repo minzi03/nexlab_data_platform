@@ -11,12 +11,13 @@ Business Questions:
 """
 
 import os
-import streamlit as st
+
 import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
-from trino.dbapi import connect as trino_connect
 import psycopg2
+import streamlit as st
+from trino.dbapi import connect as trino_connect
 
 # ─── Config ───────────────────────────────────────────────────────────────────
 TRINO_HOST = os.getenv("TRINO_HOST", "localhost")
@@ -197,8 +198,11 @@ def query_trino(sql: str) -> pd.DataFrame:
 def get_pg_connection():
     """Create and cache PostgreSQL connection."""
     return psycopg2.connect(
-        host=PG_HOST, port=PG_PORT,
-        user=PG_USER, password=PG_PASS, dbname=PG_DB,
+        host=PG_HOST,
+        port=PG_PORT,
+        user=PG_USER,
+        password=PG_PASS,
+        dbname=PG_DB,
     )
 
 
@@ -284,21 +288,25 @@ try:
 
     fig = go.Figure()
 
-    fig.add_trace(go.Bar(
-        x=revenue_df["trip_date"],
-        y=revenue_df["total_trips"],
-        name=t["q1_trips_name"],
-        marker_color="steelblue",
-        yaxis="y",
-    ))
+    fig.add_trace(
+        go.Bar(
+            x=revenue_df["trip_date"],
+            y=revenue_df["total_trips"],
+            name=t["q1_trips_name"],
+            marker_color="steelblue",
+            yaxis="y",
+        )
+    )
 
-    fig.add_trace(go.Scatter(
-        x=revenue_df["trip_date"],
-        y=revenue_df["total_revenue"],
-        name=t["q1_revenue_name"],
-        line=dict(color="orange", width=2),
-        yaxis="y2",
-    ))
+    fig.add_trace(
+        go.Scatter(
+            x=revenue_df["trip_date"],
+            y=revenue_df["total_revenue"],
+            name=t["q1_revenue_name"],
+            line=dict(color="orange", width=2),
+            yaxis="y2",
+        )
+    )
 
     fig.update_layout(
         title=t["q1_chart_title"],
@@ -458,8 +466,9 @@ try:
         with col2:
             st.metric(t["dq_pass"], passed, delta=f"{passed/total*100:.0f}%")
         with col3:
-            st.metric(t["dq_fail"], failed, delta=f"-{failed/total*100:.0f}%",
-                       delta_color="inverse")
+            st.metric(
+                t["dq_fail"], failed, delta=f"-{failed/total*100:.0f}%", delta_color="inverse"
+            )
 
         st.dataframe(dq_df, width="stretch")
     else:

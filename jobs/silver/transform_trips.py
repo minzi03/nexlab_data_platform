@@ -24,10 +24,9 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from pyspark.sql import functions as F
-from shared.spark_session import get_spark_session
 from shared.logger import get_logger
 from shared.ops import set_flag
-
+from shared.spark_session import get_spark_session
 
 # ─── Constants ───────────────────────────────────────────────────────────────
 BRONZE_TABLE = "lakehouse.bronze.yellow_trips"
@@ -74,30 +73,24 @@ def transform_trips(spark, cob_dt: str, logger):
                 F.col("dropoff_location_id").cast("string"),
             ),
             256,
-        )
+        ),
     )
 
     # ── Step 2: Rename columns to match Silver schema ───────────────────────
-    trips_df = (
-        trips_df
-        .withColumnRenamed("pickup_location_id", "pickup_zone_id")
-        .withColumnRenamed("dropoff_location_id", "dropoff_zone_id")
+    trips_df = trips_df.withColumnRenamed("pickup_location_id", "pickup_zone_id").withColumnRenamed(
+        "dropoff_location_id", "dropoff_zone_id"
     )
 
     # ── Step 3: Calculate trip duration ─────────────────────────────────────
     trips_df = trips_df.withColumn(
         "trip_duration_min",
-        (
-            F.unix_timestamp("tpep_dropoff_datetime")
-            - F.unix_timestamp("tpep_pickup_datetime")
-        )
+        (F.unix_timestamp("tpep_dropoff_datetime") - F.unix_timestamp("tpep_pickup_datetime"))
         / 60.0,
     )
 
     # ── Step 4: Rename pickup/dropoff timestamps ────────────────────────────
     trips_df = (
-        trips_df
-        .withColumnRenamed("tpep_pickup_datetime", "pickup_datetime")
+        trips_df.withColumnRenamed("tpep_pickup_datetime", "pickup_datetime")
         .withColumnRenamed("tpep_dropoff_datetime", "dropoff_datetime")
         .withColumnRenamed("trip_distance", "trip_distance_miles")
     )

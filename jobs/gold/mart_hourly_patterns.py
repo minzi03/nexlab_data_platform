@@ -18,10 +18,9 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from pyspark.sql import functions as F
 from pyspark.sql.window import Window
-from shared.spark_session import get_spark_session
 from shared.logger import get_logger
 from shared.ops import set_flag
-
+from shared.spark_session import get_spark_session
 
 SILVER_TABLE = "lakehouse.silver.fact_trips"
 GOLD_TABLE = "lakehouse.gold.mart_hourly_patterns"
@@ -49,8 +48,7 @@ def build_hourly_patterns(spark, cob_dt: str, logger):
 
     # Aggregate by date and hour
     agg_df = (
-        hourly_df
-        .withColumn("trip_date", F.to_date("pickup_datetime"))
+        hourly_df.withColumn("trip_date", F.to_date("pickup_datetime"))
         .groupBy("trip_date", "hour_of_day")
         .agg(
             F.count("*").alias("total_trips"),
@@ -61,24 +59,19 @@ def build_hourly_patterns(spark, cob_dt: str, logger):
 
     # Find peak pickup zone per hour (mode)
     peak_zone_df = (
-        hourly_df
-        .groupBy("hour_of_day", "pickup_zone_id")
+        hourly_df.groupBy("hour_of_day", "pickup_zone_id")
         .agg(F.count("*").alias("zone_count"))
         .withColumn(
             "rn",
-            F.row_number().over(
-                Window.partitionBy("hour_of_day").orderBy(F.desc("zone_count"))
-            ),
+            F.row_number().over(Window.partitionBy("hour_of_day").orderBy(F.desc("zone_count"))),
         )
         .filter(F.col("rn") == 1)
         .select("hour_of_day", F.col("pickup_zone_id").alias("peak_zone_pickup"))
     )
 
     # Join with peak zone
-    result_df = (
-        agg_df
-        .join(peak_zone_df, "hour_of_day", "left")
-        .withColumn("cob_dt", F.lit(cob_dt).cast("date"))
+    result_df = agg_df.join(peak_zone_df, "hour_of_day", "left").withColumn(
+        "cob_dt", F.lit(cob_dt).cast("date")
     )
 
     record_count = result_df.count()

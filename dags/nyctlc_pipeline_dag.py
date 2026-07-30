@@ -23,12 +23,11 @@ Schedule:
 """
 
 from datetime import timedelta
-from pathlib import Path
 
 import pendulum
 from airflow import DAG
-from airflow.providers.apache.spark.operators.spark_submit import SparkSubmitOperator
 from airflow.operators.python import PythonOperator
+from airflow.providers.apache.spark.operators.spark_submit import SparkSubmitOperator
 from airflow.utils.task_group import TaskGroup
 
 # ─── Constants ───────────────────────────────────────────────────────────────
@@ -70,7 +69,7 @@ def run_dq_checks(**context):
     through the Spark catalog (not PostgreSQL).
     """
     import os
-    import sys
+
     import psycopg2
     from pyspark.sql import SparkSession
 
@@ -78,8 +77,7 @@ def run_dq_checks(**context):
 
     # Create a Spark session to query Iceberg tables
     spark = (
-        SparkSession.builder
-        .appName("dq-checks")
+        SparkSession.builder.appName("dq-checks")
         .master("spark://spark-master:7077")
         .config("spark.sql.catalog.lakehouse", "org.apache.iceberg.spark.SparkCatalog")
         .config("spark.sql.catalog.lakehouse.type", "rest")
@@ -87,7 +85,10 @@ def run_dq_checks(**context):
         .config("spark.sql.catalog.lakehouse.io-impl", "org.apache.iceberg.aws.s3.S3FileIO")
         .config("spark.sql.catalog.lakehouse.s3.endpoint", "http://minio:9000")
         .config("spark.sql.catalog.lakehouse.s3.path-style-access", "true")
-        .config("spark.sql.extensions", "org.apache.iceberg.spark.extensions.IcebergSparkSessionExtensions")
+        .config(
+            "spark.sql.extensions",
+            "org.apache.iceberg.spark.extensions.IcebergSparkSessionExtensions",
+        )
         .config("spark.driver.memory", "512m")
         .config("spark.executor.memory", "1g")
         .config("spark.sql.shuffle.partitions", "8")
@@ -172,10 +173,19 @@ def run_dq_checks(**context):
                         (check_name, table_name, check_type, status, expected_value, actual_value, cob_dt)
                         VALUES (%s, %s, %s, %s, %s, %s, %s)
                         """,
-                        (check["name"], check["table"], check["type"],
-                         status, check["expected"], actual, cob_dt),
+                        (
+                            check["name"],
+                            check["table"],
+                            check["type"],
+                            status,
+                            check["expected"],
+                            actual,
+                            cob_dt,
+                        ),
                     )
-                    print(f"  DQ {check['name']}: {status} (actual={actual}, expected={check['expected']})")
+                    print(
+                        f"  DQ {check['name']}: {status} (actual={actual}, expected={check['expected']})"
+                    )
                 except Exception as e:
                     cur.execute(
                         """
@@ -212,8 +222,10 @@ with TaskGroup("bronze", dag=dag) as bronze_group:
         conn_id=SPARK_CONN_ID,
         conf=SPARK_CONF,
         application_args=[
-            "--input_path", f"{PROJECT_ROOT}/data/raw",
-            "--cob_dt", COB_DT,
+            "--input_path",
+            f"{PROJECT_ROOT}/data/raw",
+            "--cob_dt",
+            COB_DT,
         ],
         verbose=True,
         dag=dag,

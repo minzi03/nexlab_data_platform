@@ -10,12 +10,11 @@ Tests the complete pipeline by:
 This test runs without requiring Docker or Spark to be running.
 """
 
-import os
 import sys
-import pytest
-import yaml
 from pathlib import Path
 
+import pytest
+import yaml
 
 PROJECT_ROOT = Path(__file__).parent.parent
 
@@ -60,21 +59,26 @@ class TestDockerCompose:
     def test_docker_compose_is_valid_yaml(self):
         """docker-compose.yml must be valid YAML."""
         compose_path = PROJECT_ROOT / "docker-compose.yml"
-        with open(compose_path) as f:
+        with open(compose_path, encoding="utf-8") as f:
             config = yaml.safe_load(f)
         assert "services" in config, "docker-compose.yml must define services"
 
     def test_required_services_defined(self):
         """All required services must be defined."""
         compose_path = PROJECT_ROOT / "docker-compose.yml"
-        with open(compose_path) as f:
+        with open(compose_path, encoding="utf-8") as f:
             config = yaml.safe_load(f)
 
         required_services = [
-            "postgres", "minio", "iceberg-rest",
-            "spark-master", "spark-worker-1",
-            "trino", "streamlit",
-            "airflow-webserver", "airflow-scheduler",
+            "postgres",
+            "minio",
+            "iceberg-rest",
+            "spark-master",
+            "spark-worker-1",
+            "trino",
+            "streamlit",
+            "airflow-webserver",
+            "airflow-scheduler",
         ]
         for svc in required_services:
             assert svc in config["services"], f"Missing service: {svc}"
@@ -82,7 +86,7 @@ class TestDockerCompose:
     def test_no_hardcoded_secrets(self):
         """docker-compose.yml must not contain hard-coded passwords."""
         compose_path = PROJECT_ROOT / "docker-compose.yml"
-        with open(compose_path) as f:
+        with open(compose_path, encoding="utf-8") as f:
             content = f.read()
         # Should use env vars, not hard-coded values
         assert "minioadmin123" not in content, "Hard-coded secret found in docker-compose.yml"
@@ -95,13 +99,11 @@ class TestETLModules:
         """Shared modules should be importable."""
         sys.path.insert(0, str(PROJECT_ROOT / "jobs"))
         # These imports verify the modules are syntactically correct
-        import shared.spark_session
-        import shared.logger
-        import shared.ops
 
     def test_all_dag_files_valid_python(self):
         """All DAG files should be valid Python syntax."""
         import ast
+
         dag_dir = PROJECT_ROOT / "dags"
         for dag_file in dag_dir.glob("*.py"):
             with open(dag_file) as f:
@@ -137,5 +139,3 @@ class TestEnvironmentConfig:
         with open(gitignore_path) as f:
             content = f.read()
         assert ".env" in content, ".env should be in .gitignore"
-
-

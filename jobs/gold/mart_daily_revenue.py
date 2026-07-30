@@ -20,10 +20,9 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from pyspark.sql import functions as F
-from shared.spark_session import get_spark_session
 from shared.logger import get_logger
 from shared.ops import set_flag
-
+from shared.spark_session import get_spark_session
 
 SILVER_TABLE = "lakehouse.silver.fact_trips"
 GOLD_TABLE = "lakehouse.gold.mart_daily_revenue"
@@ -49,8 +48,7 @@ def build_daily_revenue(spark, cob_dt: str, logger):
 
     # Aggregate by trip date (derived from pickup_datetime)
     daily_df = (
-        trips_df
-        .withColumn("trip_date", F.to_date("pickup_datetime"))
+        trips_df.withColumn("trip_date", F.to_date("pickup_datetime"))
         .groupBy("trip_date")
         .agg(
             F.count("*").alias("total_trips"),

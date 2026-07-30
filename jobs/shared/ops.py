@@ -6,8 +6,8 @@ cross-DAG dependency management via SqlSensor.
 """
 
 import os
+
 import psycopg2
-from datetime import datetime
 
 
 def get_pg_connection():

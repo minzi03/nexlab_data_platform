@@ -12,12 +12,10 @@ Usage:
 """
 
 import argparse
-import sys
-from pathlib import Path
-from urllib.request import urlretrieve
-from urllib.error import URLError
 import time
-
+from pathlib import Path
+from urllib.error import URLError
+from urllib.request import urlretrieve
 
 # NYC TLC data base URL
 BASE_URL = "https://d37ci6vzurychx.cloudfront.net/trip-data"
@@ -84,10 +82,10 @@ def download_taxi_zone_lookup(output_dir: Path) -> Path | None:
     filepath = output_dir / "taxi_zone_lookup.csv"
 
     if filepath.exists():
-        print(f"  ⏭️  taxi_zone_lookup.csv already exists — skipping")
+        print("  ⏭️  taxi_zone_lookup.csv already exists — skipping")
         return filepath
 
-    print(f"\nDownloading taxi zone lookup...")
+    print("\nDownloading taxi zone lookup...")
     if download_file(TAXI_ZONE_URL, filepath):
         return filepath
     return None
@@ -113,7 +111,7 @@ def print_summary(downloaded: list[Path], zone_file: Path | None, years: list[in
     print(f"  Zone lookup:       {'✅' if zone_file else '❌'}")
 
     # Check requirements
-    print(f"\n  Requirements check:")
+    print("\n  Requirements check:")
     if total_size_gb >= 10:
         print(f"    ✅ ≥10GB requirement MET ({total_size_gb:.2f} GB)")
     else:
@@ -132,12 +130,10 @@ def print_summary(downloaded: list[Path], zone_file: Path | None, years: list[in
 def main():
     parser = argparse.ArgumentParser(description="Download NYC TLC trip data")
     parser.add_argument(
-        "--years", type=int, nargs="+", default=[2023],
-        help="Years to download (default: 2023)"
+        "--years", type=int, nargs="+", default=[2023], help="Years to download (default: 2023)"
     )
     parser.add_argument(
-        "--output", type=str, default="data/raw",
-        help="Output directory (default: data/raw)"
+        "--output", type=str, default="data/raw", help="Output directory (default: data/raw)"
     )
     args = parser.parse_args()
 

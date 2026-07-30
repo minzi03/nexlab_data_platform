@@ -17,10 +17,9 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from pyspark.sql import functions as F
-from shared.spark_session import get_spark_session
 from shared.logger import get_logger
 from shared.ops import set_flag
-
+from shared.spark_session import get_spark_session
 
 SILVER_TRIPS = "lakehouse.silver.fact_trips"
 SILVER_ZONES = "lakehouse.silver.dim_zones"
@@ -43,7 +42,7 @@ def build_zone_stats(spark, cob_dt: str, logger):
     logger.info("gold_job_start", mart="zone_stats", cob_dt=cob_dt)
 
     trips_df = spark.table(SILVER_TRIPS).filter(F.col("cob_dt") == cob_dt)
-    zones_df = spark.table(SILVER_ZONES).filter(F.col("is_current") == True)
+    zones_df = spark.table(SILVER_ZONES).filter(F.col("is_current"))
 
     # Join trips with zones (pickup zone)
     joined_df = trips_df.join(
@@ -54,8 +53,7 @@ def build_zone_stats(spark, cob_dt: str, logger):
 
     # Aggregate by zone and month
     zone_stats_df = (
-        joined_df
-        .withColumn("stat_month", F.date_format("pickup_datetime", "yyyy-MM"))
+        joined_df.withColumn("stat_month", F.date_format("pickup_datetime", "yyyy-MM"))
         .groupBy("zone_id", "zone_name", "borough", "stat_month")
         .agg(
             F.count("*").alias("total_pickups"),
