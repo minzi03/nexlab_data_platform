@@ -4,33 +4,9 @@
 
 Hệ thống được thiết kế theo **Medallion Architecture** — mô hình 3 lớp phổ biến trong Lakehouse:
 
-```
-┌─────────────────────────────────────────────────────────────────────────────┐
-│                        SERVING LAYER                                        │
-│              Streamlit Dashboard (Port 8501)                               │
-│         Truy vấn qua Trino → Iceberg REST Catalog                         │
-├─────────────────────────────────────────────────────────────────────────────┤
-│                        ORCHESTRATION                                        │
-│           Apache Airflow 2.10 (LocalExecutor)                             │
-│              DAG: nyctlc_pipeline_dag                                      │
-├─────────────────────────────────────────────────────────────────────────────┤
-│                     DISTRIBUTED PROCESSING                                  │
-│        Apache Spark 3.5 (1 Master + 1 Worker)                             │
-│        PySpark transformations + Iceberg writes                           │
-├─────────────────────────────────────────────────────────────────────────────┤
-│                       QUERY ENGINE                                          │
-│              Trino 435 (OLAP queries)                                     │
-│         Đọc trực tiếp từ Iceberg REST catalog                             │
-├─────────────────────────────────────────────────────────────────────────────┤
-│                      LAKEHOUSE STORAGE                                      │
-│       MinIO (S3) + Iceberg REST Catalog                                   │
-│     Bronze → Silver → Gold (Medallion Architecture)                       │
-├─────────────────────────────────────────────────────────────────────────────┤
-│                       METADATA STORE                                        │
-│              PostgreSQL 15 (ops schema)                                    │
-│        ETL flags, DQ results, pipeline audit                              │
-└─────────────────────────────────────────────────────────────────────────────┘
-```
+![System Architecture](../images/system_architecture.png)
+
+![Medallion Layers](../images/medallion_layers.png)
 
 ## 2. Giải thích các thành phần
 
@@ -156,37 +132,7 @@ CREATE TABLE ops.pipeline_runs (
 
 ## 3. Data Flow
 
-```
-MinIO (raw/*.parquet)
-    │
-    ▼
-Spark: ingest_trips.py
-    │
-    ▼
-Iceberg: bronze.yellow_trips (78M rows)
-Iceberg: bronze.taxi_zones (265 rows)
-    │
-    ▼
-Spark: transform_trips.py + transform_zones.py
-    │
-    ▼
-Iceberg: silver.fact_trips (74M rows)
-Iceberg: silver.dim_zones (265 rows)
-    │
-    ▼
-Spark: mart_daily_revenue.py + mart_hourly_patterns.py + mart_zone_stats.py
-    │
-    ▼
-Iceberg: gold.mart_daily_revenue (747 rows)
-Iceberg: gold.mart_hourly_patterns (17,610 rows)
-Iceberg: gold.mart_zone_stats (6,328 rows)
-    │
-    ▼
-Trino: OLAP queries
-    │
-    ▼
-Streamlit: Dashboard (EN/VI)
-```
+![Data Flow](../images/data_flow.png)
 
 ## 4. Infrastructure Config
 

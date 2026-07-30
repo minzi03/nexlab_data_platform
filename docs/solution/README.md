@@ -12,30 +12,9 @@ Hệ thống Lakehouse end-to-end phân tích dữ liệu chuyến đi taxi NYC,
 
 ## Kiến trúc tổng quan
 
-```
-┌─────────────────────────────────────────────────────────────────────┐
-│                     NEXLAB DATA PLATFORM                            │
-│                     Kiến trúc Medallion                             │
-│                                                                     │
-│  ┌──────────┐    ┌──────────────┐    ┌──────────────────────────┐  │
-│  │ Raw Data │───▶│    Spark     │───▶│    Iceberg Lakehouse     │  │
-│  │ (MinIO)  │    │   3.5.0      │    │    (REST Catalog)        │  │
-│  │ 78M rows │    │   2 nodes    │    │   Bronze → Silver → Gold │  │
-│  └──────────┘    └──────────────┘    └──────────────────────────┘  │
-│                        │                      │          │          │
-│                        ▼                      ▼          ▼          │
-│              ┌──────────────────┐    ┌──────────┐ ┌────────────┐  │
-│              │   PostgreSQL 15  │    │  Trino   │ │ Streamlit  │  │
-│              │  (ops metadata)  │    │   435    │ │Dashboard   │  │
-│              │  ETL flags + DQ  │    │ OLAP SQL │ │ EN/VI      │  │
-│              └──────────────────┘    └──────────┘ └────────────┘  │
-│                                           │          │             │
-│              ┌──────────────────┐         │          │             │
-│              │    Airflow 2.10  │─────────┘          │             │
-│              │  DAG orchestrate │                    │             │
-│              └──────────────────┘                    │             │
-└─────────────────────────────────────────────────────────────────────┘
-```
+![System Architecture](../images/system_architecture.png)
+
+![Data Flow](../images/data_flow.png)
 
 ## Tech Stack
 
@@ -54,7 +33,7 @@ Hệ thống Lakehouse end-to-end phân tích dữ liệu chuyến đi taxi NYC,
 
 ```
 nexlab_data_platform/
-├── docker-compose.yml         # 9 services, ~7GB RAM
+├── docker-compose.yml         # 11 services, ~7GB RAM
 ├── .env / .env.example        # Config (secrets gitignored)
 ├── .github/workflows/ci.yml   # CI: lint + test + docker build
 ├── README.md                  # ≤5 steps quick start

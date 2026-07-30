@@ -4,37 +4,11 @@
 
 Mô hình dữ liệu theo kiến trúc **Medallion Architecture** với 3 lớp:
 
-```
-┌─────────────────────────────────────────────────────────────────┐
-│  BRONZE (Raw)        │  SILVER (Cleansed)    │  GOLD (Marts)   │
-│                      │                        │                  │
-│  yellow_trips ──────▶│  fact_trips ──────────▶│  daily_revenue  │
-│  (78M rows)          │  (74M rows)           │  (747 rows)     │
-│                      │                        │                  │
-│  taxi_zones ────────▶│  dim_zones ──────────▶│  hourly_patterns│
-│  (265 rows)          │  (265 rows)           │  (17,610 rows)  │
-│                      │                        │                  │
-│                      │                        │  zone_stats     │
-│                      │                        │  (6,328 rows)   │
-└─────────────────────────────────────────────────────────────────┘
-```
+![Medallion Layers](../images/medallion_layers.png)
 
 ## 2. Star Schema
 
-```
-                    dim_zones
-                   (zone_id PK)
-                        │
-    ┌───────────────────┼───────────────────┐
-    │                   │                   │
-    ▼                   ▼                   ▼
-fact_trips         fact_trips          fact_trips
-(pickup_zone_id FK) (dropoff_zone_id FK)
-    │
-    ├──▶ gold.mart_daily_revenue
-    ├──▶ gold.mart_hourly_patterns
-    └──▶ gold.mart_zone_stats
-```
+![Star Schema](../images/star_schema.png)
 
 ## 3. Chi tiết các bảng
 

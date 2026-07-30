@@ -66,82 +66,21 @@ Theo tài liệu `docs/task/Data Engineer Internship Entrance Project - 1w.docx`
 
 ## 3. Kiến Trúc Hệ Thống
 
-### 3.1 Medallion Architecture
+### 3.1 Kiến Trúc Tổng Quan
 
-```
-┌─────────────────────────────────────────────────────────────────────┐
-│                         STREAMLIT DASHBOARD                        │
-│                    http://localhost:8501 (EN/VI)                    │
-├─────────────────────────────────────────────────────────────────────┤
-│                              TRINO                                 │
-│                      http://localhost:8088                          │
-│                   OLAP query engine (port 8080)                    │
-├──────────────┬──────────────────────┬───────────────────────────────┤
-│    GOLD      │       SILVER         │          BRONZE               │
-│  ┌────────┐  │  ┌────────────────┐  │  ┌──────────────────────────┐ │
-│  │daily_  │  │  │fact_trips      │  │  │yellow_trips              │ │
-│  │revenue │  │  │(74M rows)      │  │  │(78M rows)                │ │
-│  │(747)   │  │  │                │  │  │                          │ │
-│  ├────────┤  │  ├────────────────┤  │  ├──────────────────────────┤ │
-│  │zone_   │  │  │dim_zones       │  │  │taxi_zones                │ │
-│  │stats   │  │  │(265 rows)      │  │  │(265 rows)                │ │
-│  │(6,328) │  │  │                │  │  │                          │ │
-│  ├────────┤  │  └────────────────┘  │  └──────────────────────────┘ │
-│  │hourly_ │  │                      │                               │
-│  │patterns│  │   Spark Transform    │        Parquet → Iceberg      │
-│  │(168)   │  │   overwriteParts     │           Append              │
-│  └────────┘  │                      │                               │
-├──────────────┴──────────────────────┴───────────────────────────────┤
-│                         APACHE SPARK 3.5                           │
-│              nexlab-spark:3.5.0 (custom Docker image)              │
-│                    Master: 7077 / Worker: 8082                     │
-├─────────────────────────────────────────────────────────────────────┤
-│  MINIO (S3)           │  ICEBERG REST          │  POSTGRESQL 15    │
-│  localhost:9000/9001  │  localhost:8181         │  localhost:5432   │
-│  Bucket: nexlab-      │  Catalog (SQLite+S3)   │  DB: nexlab_      │
-│  lakehouse            │                        │  airflow          │
-├────────────────────────┴────────────────────────┴───────────────────┤
-│                    APACHE AIRFLOW 2.10                              │
-│         Webserver: 8080 │ Scheduler (no port) │ DAG trigger        │
-└─────────────────────────────────────────────────────────────────────┘
-```
+![System Architecture](docs/images/system_architecture.png)
 
-### 3.2 Luồng Dữ Liệu
+### 3.2 Medallion Architecture — Chi Tiết Từng Layer
 
-```
-NYC TLC Parquet Files (data/raw/)
-        │
-        ▼
-   ┌─────────────┐
-   │   BRONZE    │  Ingest raw data, thêm metadata columns
-   │ yellow_trips│  (_source_file, _ingested_at, cob_dt)
-   └──────┬──────┘
-          │
-          ▼
-   ┌─────────────┐
-   │   SILVER    │  Cleansing, dedup, surrogate key (SHA-256)
-   │ fact_trips  │  Filter: fare, distance, duration, passengers
-   │ dim_zones   │  SCD Type 1 cho zona data
-   └──────┬──────┘
-          │
-          ▼
-   ┌─────────────┐
-   │    GOLD     │  Business aggregations
-   │ daily_rev   │  → Q1: Xu hướng doanh thu
-   │ zone_stats  │  → Q2: Hiệu suất khu vực
-   │ hourly_patt │  → Q3: Nhu cầu theo giờ
-   └──────┬──────┘
-          │
-          ▼
-   ┌─────────────┐
-   │  TRINO      │  OLAP queries từ Gold layer
-   └──────┬──────┘
-          │
-          ▼
-   ┌─────────────┐
-   │ STREAMLIT   │  Dashboard EN/VI với Plotly charts
-   └─────────────┘
-```
+![Medallion Layers](docs/images/medallion_layers.png)
+
+### 3.3 Luồng Dữ Liệu
+
+![Data Flow](docs/images/data_flow.png)
+
+### 3.4 Star Schema — Data Model
+
+![Star Schema](docs/images/star_schema.png)
 
 ---
 
@@ -179,6 +118,8 @@ NYC TLC Parquet Files (data/raw/)
 | `airflow-init` | nexlab-airflow:2.10.0 | - | n/a | Init: tạo admin user, tự exit |
 
 **Tổng dung lượng**: ~6,980MB (~7GB)
+
+![Docker Services Map](docs/images/docker_services.png)
 
 ### 4.3 Custom Docker Images
 
@@ -283,6 +224,14 @@ nexlab_data_platform/
 │   └── 📄 create_presentation.py  # Tạo PowerPoint từ Nexlab template
 │
 └── 📂 docs/                       # 📚 Documentation
+    ├── 📂 images/                 # Architecture diagrams (7 PNG files)
+    │   ├── 🖼️ system_architecture.png
+    │   ├── 🖼️ medallion_layers.png
+    │   ├── 🖼️ data_flow.png
+    │   ├── 🖼️ dag_pipeline.png
+    │   ├── 🖼️ star_schema.png
+    │   ├── 🖼️ docker_services.png
+    │   └── 🖼️ dashboard_mockup.png
     ├── 📄 design.md               # Architecture + data model + trade-offs
     ├── 📄 runbook.md              # 8 failure scenarios + recovery steps
     ├── 📂 solution/               # 📝 Tài liệu giải pháp chi tiết
@@ -379,23 +328,7 @@ docker compose down -v
 **Schedule**: Manual trigger (chưa có cron)
 **Retry**: 2 lần, delay 5 phút
 
-```
-bronze_ingest_trips
-        │
-        ▼
-silver_transform_zones ─────┐
-                            │
-silver_transform_trips ◄────┘
-        │
-        ├──► gold_daily_revenue
-        │
-        ├──► gold_zone_stats
-        │
-        └──► gold_hourly_patterns
-                │
-                ▼
-         run_dq_checks
-```
+![Airflow DAG Pipeline](docs/images/dag_pipeline.png)
 
 ### 7.2 Bronze Layer
 
@@ -494,12 +427,14 @@ lakehouse (Catalog)
 
 ### 9.1 Tính Năng
 
-- 🌐 **Song ngữ**: English / Vietnamese (selector ở sidebar)
-- 📊 **4 KPI Cards**: Tổng trips, Doanh thu, Giá vé TB, Tiền boa TB
-- 📈 **Q1**: Xu hướng doanh thu theo ngày (dual-axis chart)
-- 🗺️ **Q2**: Doanh thu theo khu vực (bar + scatter)
-- ⏰ **Q3**: Nhu cầu theo giờ (bar + line)
-- ✅ **Data Quality**: Bảng kết quả DQ checks
+![Dashboard Mockup](docs/images/dashboard_mockup.png)
+
+- **Song ngữ**: English / Vietnamese (selector ở sidebar)
+- **4 KPI Cards**: Tổng trips, Doanh thu, Giá vé TB, Tiền boa TB
+- **Q1**: Xu hướng doanh thu theo ngày (dual-axis chart)
+- **Q2**: Doanh thu theo khu vực (bar + scatter)
+- **Q3**: Nhu cầu theo giờ (bar + line)
+- **Data Quality**: Bảng kết quả DQ checks
 
 ### 9.2 Kết Nối
 
