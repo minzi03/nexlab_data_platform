@@ -7,6 +7,7 @@
 
 ## Mục Lục
 
+### Kiến thức nền tảng (Fundamentals)
 1. [Data Format — Parquet vs CSV](#1-tại-sao-sử-dụng-parquet-thay-vì-csv)
 2. [Columnar Storage & OLAP](#2-tại-sao-columnar-là-tối-ưu-cho-olap)
 3. [Spark vs Pandas vs Polars](#3-spark-vs-pandas-vs-polars)
@@ -16,10 +17,25 @@
 7. [Medallion Architecture](#7-medallion-architecture)
 8. [Fact vs Dimension](#8-fact-vs-dimension)
 9. [Visualization & Business Questions](#9-visualization--business-questions)
-10. [Airflow & Orchestration](#10-airflow--orchestration)
-11. [CI/CD Pipeline](#11-cicd-pipeline)
-12. [Testing & Data Quality](#12-testing--data-quality)
-13. [Câu Hỏi Liên Quan Dự Án](#13-câu-hỏi-liên-quan-dự-án)
+
+### Kiến trúc & Dịch vụ (Architecture & Services)
+10. [Apache Iceberg — Table Format cho Data Lake](#14-apache-iceberg--table-format-cho-data-lake)
+11. [Iceberg REST Catalog](#15-iceberg-rest-catalog)
+12. [MinIO — Object Storage (S3-compatible)](#16-minio--object-storage-s3-compatible)
+13. [Apache Spark — Distributed Processing](#17-apache-spark--distributed-processing)
+14. [Apache Trino — OLAP Query Engine](#18-apache-trino--olap-query-engine)
+15. [PostgreSQL — Metadata Store](#19-postgresql--metadata-store)
+16. [Docker Compose — Service Orchestration](#20-docker-compose--service-orchestration)
+17. [Streamlit Dashboard](#21-streamlit-dashboard)
+
+### Pipeline & Operations
+18. [Airflow & Orchestration](#10-airflow--orchestration)
+19. [CI/CD Pipeline](#11-cicd-pipeline)
+20. [Testing & Data Quality](#12-testing--data-quality)
+21. [Structured Logging với structlog](#22-structured-logging-với-structlog)
+22. [ETL Flag Tracking & Idempotency](#23-etl-flag-tracking--idempotency)
+23. [Partitioning Strategy](#24-partitioning-strategy)
+24. [Câu Hỏi Liên Quan Dự Án](#13-câu-hỏi-liên-quan-dự-án)
 
 ---
 
@@ -897,6 +913,972 @@ def query_trino(sql):
 
 ---
 
+## 14. Apache Iceberg — Table Format cho Data Lake
+
+### Câu hỏi
+
+> "Apache Iceberg là gì? Tại sao dùng Iceberg thay vì Hive table format hay Delta Lake?"
+
+### Trả lời
+
+**Apache Iceberg là open-source table format — định nghĩa cách data được tổ chức, versioned, và truy cập trên object storage (S3/MinIO).**
+
+Iceberg KHÔNG phải database hay query engine — nó là "tờ giấy ghi cách data được sắp xếp".
+
+```
+┌──────────────────────────────────────────────────────┐
+│                    APPLICATION LAYER                  │
+│              Spark / Trino / Flink                     │
+├──────────────────────────────────────────────────────┤
+│                  TABLE FORMAT LAYER                    │
+│              ★ Apache Iceberg ★                       │
+│  (schema, partitioning, snapshots, metadata)          │
+├──────────────────────────────────────────────────────┤
+│                 STORAGE LAYER                         │
+│            MinIO (S3-compatible)                      │
+└──────────────────────────────────────────────────────┘
+```
+
+### 14.1 Iceberg cung cấp gì?
+
+| Feature | Giải thích | Benefit |
+|---------|-----------|---------|
+| **Schema Evolution** | Thêm/xóa/rename cột không cần rewrite data | Không downtime |
+| **Partition Evolution** | Thay đổi partition strategy trên data cũ | Không cần re-partition |
+| **Snapshot Isolation** | Mỗi write tạo snapshot mới | Consistent reads, time travel |
+| **Hidden Partitioning** | User query theo `trip_date`, Iceberg tự partition | Không cần biết partition logic |
+| **ACID Transactions** |原子性 trên object storage | Không partial writes |
+| **Time Travel** | Query data tại version trước | Debug, audit, rollback |
+| **Schema Validation** | Bắt buộc đúng schema khi write | Không corrupt data |
+
+### 14.2 Iceberg Metadata Architecture
+
+```
+Metadata Layer (truy vấn trước khi đọc data):
+
+┌─────────────────────────┐
+│   Current Snapshot      │  ← "Đọc version nào?"
+│   (pointer)             │
+└──────────┬──────────────┘
+           │
+┌──────────▼──────────────┐
+│   Snapshot List         │  ← "Có bao nhiêu version?"
+│   (history)             │
+└──────────┬──────────────┘
+           │
+┌──────────▼──────────────┐
+│   Manifest List         │  ← "Data files nào thuộc snapshot này?"
+│   (file listing)        │
+└──────────┬──────────────┘
+           │
+┌──────────▼──────────────┐
+│   Manifest Files        │  ← "File nào chứa partition nào? Column stats?"
+│   (partition + stats)   │
+└──────────┬──────────────┘
+           │
+┌──────────▼──────────────┐
+│   Data Files            │  ← Actual Parquet data
+│   (Parquet on MinIO)    │
+└─────────────────────────┘
+```
+
+**Khi query:** Spark/Trino đọc metadata trước → dùng column stats để skip files không match → chỉ đọc data cần thiết.
+
+### 14.3 Iceberg trong dự án
+
+```python
+# DDL: Tạo Iceberg table
+CREATE TABLE lakehouse.bronze.yellow_trips (
+    vendor_id INT,
+    pickup_datetime TIMESTAMP,
+    ...
+) USING iceberg
+PARTITIONED BY (MONTH(cob_dt))
+TBLPROPERTIES ('write.target-file-size-bytes' = '268435456');
+
+# Write: Spark ghi data + Iceberg tự update metadata
+df.write.format("iceberg").mode("append").saveAsTable("bronze.yellow_trips")
+
+# Query: Spark đọc metadata trước, chỉ load partitions cần
+SELECT * FROM lakehouse.silver.fact_trips WHERE cob_dt = '2023-06-01';
+```
+
+### 14.4 So sánh Iceberg vs Delta Lake vs Hive
+
+| Feature | Iceberg | Delta Lake | Hive |
+|---------|---------|------------|------|
+| **Partition Evolution** | ✅ | ❌ | ❌ |
+| **Hidden Partitioning** | ✅ | ❌ | ❌ |
+| **Schema Evolution** | ✅ Full | ✅ Basic | ❌ |
+| **Time Travel** | ✅ | ✅ | ❌ |
+| **ACID** | ✅ | ✅ | ❌ |
+| **Query Engine** | Spark, Trino, Flink, Dremio | Spark mainly | Spark, Hive, Trino |
+| **Metadata** | REST Catalog / Hadoop | Transaction log | Metastore DB |
+| **Open Standard** | ✅ Apache | ❌ Databricks | ✅ Apache |
+
+**Tại sao chọn Iceberg cho dự án:**
+- **Multi-engine support** — Spark để ETL, Trino để query
+- **REST Catalog** — metadata managed centrally, không cần Hadoop metastore
+- **Open source** — không lock-in vào vendor nào
+
+---
+
+## 15. Iceberg REST Catalog
+
+### Câu hỏi
+
+> "Iceberg REST Catalog là gì? Tại sao cần catalog? Nó khác gì Hive Metastore?"
+
+### Trả lời
+
+**Catalog = "Thư mục index" — nói cho Spark/Trino biết table nào ở đâu, schema是什么, partitions是什么.**
+
+```
+┌──────────────┐     ┌──────────────────┐     ┌──────────────┐
+│    Spark     │────▶│  REST Catalog    │────▶│   MinIO      │
+│   (ETL)      │     │  (iceberg-rest)  │     │  (data)      │
+└──────────────┘     └──────────────────┘     └──────────────┘
+                           │
+                     ┌─────▼─────┐
+                     │  SQLite   │  ← Metadata store (table locations, schemas)
+                     └───────────┘
+```
+
+### 15.1 REST Catalog hoạt động thế nào?
+
+```
+1. Spark: "SELECT * FROM lakehouse.silver.fact_trips"
+        ↓
+2. REST Catalog API: GET /v1/namespaces/silver/tables/fact_trips
+        ↓
+3. Catalog trả về: table location = "s3a://nexlab-lakehouse/silver/fact_trips/"
+                    schema = [trip_id STRING, vendor_id INT, ...]
+                    partition spec = [cob_dt]
+        ↓
+4. Spark: đọc Parquet files từ MinIO dùng location info
+        ↓
+5. Query result returned
+```
+
+### 15.2 Tại sao REST Catalog thay vì Hive Metastore?
+
+| Feature | REST Catalog | Hive Metastore |
+|---------|-------------|----------------|
+| **Deployment** | Single Docker container | Complex (MySQL + Metastore service) |
+| **Protocol** | HTTP/REST (standard) | Thrift (legacy) |
+| **Backend** | SQLite / PostgreSQL / DynamoDB | MySQL / PostgreSQL |
+| **Multi-engine** | ✅ Bất kỳ engine nào gọi REST API | ⚠️ Cần Thrift client |
+| **Dependencies** | Minimal | Hadoop ecosystem |
+| **Config trong dự án** | 1 service, 384MB RAM | Would need MySQL + Metastore |
+
+### 15.3 Trong dự án — Configuration
+
+```yaml
+# docker-compose.yml
+iceberg-rest:
+  image: tabulario/iceberg-rest:1.6.0
+  environment:
+    CATALOG_WAREHOUSE: s3://nexlab-lakehouse
+    CATALOG_IO_IMPL: org.apache.iceberg.aws.s3.S3FileIO
+    CATALOG_S3_ENDPOINT: http://minio:9000
+    CATALOG_S3_ACCESS_KEY_ID: minioadmin
+    CATALOG_S3_SECRET_ACCESS_KEY: minioadmin123
+  ports: ["8181:8181"]
+```
+
+```python
+# Spark config kết nối REST Catalog
+.config("spark.sql.catalog.lakehouse", "org.apache.iceberg.spark.SparkCatalog")
+.config("spark.sql.catalog.lakehouse.type", "REST")
+.config("spark.sql.catalog.lakehouse.uri", "http://iceberg-rest:8181")
+```
+
+```properties
+# Trino config (lakehouse.properties)
+connector.name=iceberg
+iceberg.catalog.type=rest
+iceberg.rest.uri=http://iceberg-rest:8181
+```
+
+→ **Cả Spark và Trino đều dùng chung 1 REST Catalog → consistent view của data.**
+
+---
+
+## 16. MinIO — Object Storage (S3-compatible)
+
+### Câu hỏi
+
+> "MinIO là gì? Tại sao dùng MinIO thay vì S3 thật hay HDFS? Cách upload và query data từ MinIO?"
+
+### Trả lời
+
+**MinIO = Open-source object storage, S3 API compatible — chạy locally, behaves giống AWS S3.**
+
+### 16.1 MinIO concepts
+
+```
+AWS S3 Concept          MinIO Equivalent
+─────────────────       ─────────────────
+Bucket                  Bucket (nexlab-lakehouse)
+Object                  Object (Parquet files)
+Prefix/Folder           Prefix (raw/, bronze/, silver/)
+Region                  Local filesystem (/data)
+```
+
+**Trong dự án:**
+```
+s3://nexlab-lakehouse/          ← Bucket
+├── raw/                        ← Source files uploaded here
+│   ├── yellow_tripdata_2023-01.parquet
+│   ├── yellow_tripdata_2023-02.parquet
+│   └── ... (12 files)
+├── bronze/                     ← Iceberg table data
+│   └── yellow_trips/
+│       └── cob_dt=2023-01-31/
+│           ├── data-00001.parquet
+│           └── data-00002.parquet
+├── silver/
+│   ├── fact_trips/
+│   └── dim_zones/
+└── gold/
+    ├── mart_daily_revenue/
+    ├── mart_zone_stats/
+    └── mart_hourly_patterns/
+```
+
+### 16.2 MinIO Architecture trong Docker
+
+```
+┌─────────────────────────────────────┐
+│           Docker Network            │
+│            (nexlab_net)             │
+│                                     │
+│  ┌─────────┐    ┌─────────────────┐ │
+│  │  MinIO   │    │  MinIO Client   │ │
+│  │ (server) │◀───│     (mc)        │ │
+│  │ :9000    │    │ Init container  │ │
+│  │ :9001    │    │ Tạo bucket      │ │
+│  └────┬─────┘    └─────────────────┘ │
+│       │                              │
+│       ▼  S3 API (HTTP)              │
+│  ┌─────────┐  ┌──────────┐          │
+│  │  Spark  │  │  Trino   │          │
+│  └─────────┘  └──────────┘          │
+└─────────────────────────────────────┘
+```
+
+### 16.3 mc (MinIO Client) Operations
+
+```bash
+# Alias — cấu hình kết nối
+mc alias set local http://minio:9000 minioadmin minioadmin123
+
+# Tạo bucket
+mc mb local/nexlab-lakehouse
+
+# Upload files
+mc cp data/raw/*.parquet local/nexlab-lakehouse/raw/
+
+# List files
+mc ls local/nexlab-lakehouse/raw/
+
+# Check size
+mc du local/nexlab-lakehouse/
+```
+
+### 16.4 Tại sao MinIO thay vì alternatives?
+
+| Option | Advantage | Disadvantage | chosen? |
+|--------|-----------|-------------|---------|
+| **MinIO** | Free, S3-compatible, local, single binary | Không distributed | ✅ |
+| **AWS S3** | Production-proven, unlimited scale | Cần AWS account, internet, costs | ❌ |
+| **HDFS** | Native Hadoop integration | Complex setup, Java overhead | ❌ |
+| **Azure Blob** | Cloud integration | Vendor lock-in | ❌ |
+| **Local filesystem** | Đơn giản nhất | Không S3-compatible, không scalable | ❌ |
+
+**MinIO được chọn vì:** Demo environment, không cần internet, code compatible với S3 production.
+
+---
+
+## 17. Apache Spark — Distributed Processing
+
+### Câu hỏi
+
+> "Spark session configure thế nào? Spark Master vs Worker là gì? Tại sao chỉ dùng 1 worker?"
+
+### Trả lời
+
+### 17.1 Spark Architecture trong dự án
+
+```
+┌─────────────────────────────────────────────┐
+│              Spark Master (:7077)            │
+│         (Resource Manager, 1200MB)          │
+│                                             │
+│    ┌───────────────────────────────────┐    │
+│    │       Spark Worker (:8089)        │    │
+│    │       (1600MB, 1 core, 1GB exec)  │    │
+│    │                                   │    │
+│    │   ┌──────────────────────────┐    │    │
+│    │   │      Executor            │    │    │
+│    │   │   - 1 core               │    │    │
+│    │   │   - 1GB memory           │    │    │
+│    │   │   - Runs ETL jobs        │    │    │
+│    │   └──────────────────────────┘    │    │
+│    └───────────────────────────────────┘    │
+└─────────────────────────────────────────────┘
+```
+
+### 17.2 Spark Session Configuration
+
+```python
+# jobs/shared/spark_session.py
+spark = SparkSession.builder \
+    .appName("nexlab-pipeline") \
+    # ===== Iceberg Catalog =====
+    .config("spark.sql.catalog.lakehouse", "org.apache.iceberg.spark.SparkCatalog") \
+    .config("spark.sql.catalog.lakehouse.type", "REST") \
+    .config("spark.sql.catalog.lakehouse.uri", "http://iceberg-rest:8181") \
+    # ===== S3/MinIO I/O =====
+    .config("spark.sql.catalog.lakehouse.io-impl", "org.apache.iceberg.aws.s3.S3FileIO") \
+    .config("spark.sql.catalog.lakehouse.s3.endpoint", "http://minio:9000") \
+    .config("spark.sql.catalog.lakehouse.s3.access-key", "minioadmin") \
+    .config("spark.sql.catalog.lakehouse.s3.secret-key", "minioadmin123") \
+    # ===== Performance =====
+    .config("spark.sql.sources.partitionOverwriteMode", "dynamic") \
+    .config("spark.sql.shuffle.partitions", "8") \
+    .getOrCreate()
+```
+
+**Giải thích từng config:**
+
+| Config | Purpose | Tại sao |
+|--------|---------|---------|
+| `catalog.lakehouse` | Tên catalog | Đặt tên "lakehouse" cho Iceberg catalog |
+| `catalog.type=REST` | Dùng REST API | Kết nối iceberg-rest service |
+| `io-impl=S3FileIO` | Dùng S3 I/O | Đọc/ghi từ MinIO qua S3 API |
+| `s3.endpoint` | MinIO endpoint | Local MinIO, không phải AWS |
+| `partitionOverwriteMode=dynamic` | Dynamic partition overwrite | Chỉ overwrite partition được chỉ định |
+| `shuffle.partitions=8` | Số partitions khi shuffle | Phù hợp với 1 worker core |
+
+### 17.3 JAR Dependencies
+
+```dockerfile
+# docker/spark/Dockerfile
+FROM apache/spark:3.5.0
+
+# Iceberg + S3 JARs
+ADD https://.../iceberg-spark-runtime-3.5_2.12-1.4.3.jar /opt/spark/jars/
+ADD https://.../iceberg-aws-bundle-1.4.3.jar /opt/spark/jars/
+ADD https://.../hadoop-aws-3.3.4.jar /opt/spark/jars/
+ADD https://.../aws-java-sdk-bundle-1.12.262.jar /opt/spark/jars/
+ADD https://.../postgresql-42.7.1.jar /opt/spark/jars/
+```
+
+| JAR | Purpose |
+|-----|---------|
+| `iceberg-spark-runtime` | Spark- Iceberg integration |
+| `iceberg-aws-bundle` | S3FileIO implementation |
+| `hadoop-aws` | Hadoop S3A filesystem |
+| `aws-java-sdk-bundle` | AWS SDK cho S3 operations |
+| `postgresql` | JDBC driver — Spark write DQ results to PostgreSQL |
+
+### 17.4 Tại sao chỉ 1 Worker?
+
+```
+Dữ liệu: 78M rows, ~18GB on disk
+Partition: 12 monthly partitions
+Per partition: ~6.5M rows, ~1.5GB
+
+Spark config:
+- 1 Worker × 1 core × 1GB executor
+- Shuffle partitions = 8
+- Dynamic allocation = false
+
+→ 1 Worker đủ vì:
+1. Data vừa phải (78M rows fitting trong 1 worker's disk spilling)
+2. Chi phí setup thấp (demo project)
+3. Có thể scale lên 4 workers nếu cần
+```
+
+---
+
+## 18. Apache Trino — OLAP Query Engine
+
+### Câu hỏi
+
+> "Trino là gì? Trino khác Spark thế nào? Tại sao dùng cả 2?"
+
+### Trả lời
+
+**Trino = Distributed SQL query engine — query dữ liệu từ nhiều nguồn (Iceberg, PostgreSQL, MySQL...) bằng ANSI SQL, không cần ETL.**
+
+### 18.1 Spark vs Trino
+
+| Feature | Apache Spark | Apache Trino |
+|---------|-------------|-------------|
+| **Primary use** | Data processing (ETL) | Data querying (OLAP) |
+| **Language** | PySpark, Scala, SQL | SQL only |
+| **Execution** | Batch (lazy → run) | Interactive (fast response) |
+| **Write data** | ✅ Yes | ❌ Read-only |
+| **Data source** | Iceberg, Parquet, JDBC | Iceberg, JDBC, 100+ connectors |
+| **Latency** | Seconds-minutes | Milliseconds-seconds |
+| **Use in project** | ETL: Bronze→Silver→Gold | Dashboard: query Gold layer |
+
+```
+Pipeline Flow:
+                    WRITES                           READS
+  Raw Data ──────▶ Spark ETL ──────▶ Gold Tables ◀────── Trino ──────▶ Dashboard
+                 (processing)        (Iceberg)         (querying)
+```
+
+### 18.2 Trino Architecture trong dự án
+
+```yaml
+# docker-compose.yml
+trino:
+  image: trinodb/trino:435
+  ports: ["8088:8080"]
+  volumes:
+    - ./docker/trino/etc:/etc/trino:ro
+```
+
+```
+┌─────────────────────────────────────────────┐
+│           Trino Coordinator (:8080)         │
+│              (1200MB RAM)                    │
+│                                             │
+│  ┌─────────────────────────────────────┐    │
+│  │  Parser → Optimizer → Planner       │    │
+│  │                                     │    │
+│  │  SQL → Logical Plan → Physical Plan │    │
+│  └─────────────────────────────────────┘    │
+│                    │                         │
+│        ┌───────────▼───────────┐            │
+│        │  Iceberg Connector   │            │
+│        │  (REST Catalog)      │            │
+│        └───────────┬───────────┘            │
+└────────────────────┼────────────────────────┘
+                     │
+              ┌──────▼──────┐
+              │ Iceberg REST│
+              │  Catalog    │
+              └──────┬──────┘
+                     │
+              ┌──────▼──────┐
+              │    MinIO    │
+              └─────────────┘
+```
+
+### 18.3 Trino Catalog Configuration
+
+```properties
+# docker/trino/etc/catalog/lakehouse.properties
+connector.name=iceberg
+iceberg.catalog.type=rest
+iceberg.rest.uri=http://iceberg-rest:8181
+```
+
+### 18.4 Query Examples
+
+```sql
+-- Query Gold layer qua Trino
+SELECT trip_date, SUM(total_amount) as revenue
+FROM lakehouse.gold.mart_daily_revenue
+GROUP BY trip_date
+ORDER BY trip_date;
+
+-- Query DQ results (PostgreSQL qua Trino)
+SELECT * FROM lakehouse.ops.dq_check_result
+WHERE status = 'FAIL';
+```
+
+**Kết luận:** Spark xử lý data (ETL), Trino query data (OLAP). Cả hai đều truy cập cùng Iceberg tables qua REST Catalog → consistent view.
+
+---
+
+## 19. PostgreSQL — Metadata Store
+
+### Câu hỏi
+
+> "PostgreSQL dùng để làm gì trong data platform? Tại sao không lưu metadata trong Iceberg?"
+
+### Trả lời
+
+**PostgreSQL = Operational metadata store — theo dõi ETL status, DQ results, pipeline runs. KHÔNG lưu actual data.**
+
+### 19.1 PostgreSQL Role
+
+```
+┌─────────────────────────────────────────────────────┐
+│                   DATA FLOW                         │
+│                                                     │
+│  Iceberg Tables ← actual data (78M rows)           │
+│  PostgreSQL ← operational metadata only             │
+│                                                     │
+│  ┌─────────────────────────────────────────────┐    │
+│  │            PostgreSQL (ops schema)           │    │
+│  │                                             │    │
+│  │  ops.flag_job_etl      → ETL job status    │    │
+│  │  ops.dq_check_result   → DQ check results  │    │
+│  │  ops.pipeline_runs     → Pipeline audit     │    │
+│  └─────────────────────────────────────────────┘    │
+└─────────────────────────────────────────────────────┘
+```
+
+### 19.2 Schema Design
+
+```sql
+-- 1. ETL Status Tracking
+CREATE TABLE ops.flag_job_etl (
+    job_name    VARCHAR(100),    -- 'ingest_trips', 'transform_trips'
+    layer       VARCHAR(20),     -- 'bronze', 'silver', 'gold'
+    cob_dt      DATE,            -- Calendar operation date
+    status      VARCHAR(1),      -- 'R'=Running, 'S'=Success, 'F'=Failed
+    started_at  TIMESTAMP,
+    finished_at TIMESTAMP,
+    UNIQUE (job_name, cob_dt)   -- 1 job chỉ có 1 status/cob_dt
+);
+
+-- 2. Data Quality Results
+CREATE TABLE ops.dq_check_result (
+    check_name   VARCHAR(100),   -- 'fact_trips_not_null_trip_id'
+    check_type   VARCHAR(50),    -- 'not_null', 'uniqueness', 'range'
+    status       VARCHAR(10),    -- 'PASS', 'FAIL', 'WARN'
+    expected_value TEXT,
+    actual_value   TEXT,
+    created_at   TIMESTAMP
+);
+
+-- 3. Pipeline Audit Log
+CREATE TABLE ops.pipeline_runs (
+    dag_id      VARCHAR(100),
+    run_id      VARCHAR(100),
+    status      VARCHAR(20),     -- 'success', 'failed'
+    started_at  TIMESTAMP,
+    finished_at TIMESTAMP
+);
+```
+
+### 19.3 Tại sao không dùng Iceberg cho metadata?
+
+| Requirement | Iceberg | PostgreSQL |
+|-------------|---------|------------|
+| **Query latency** | Seconds (scan Parquet) | Milliseconds (B-tree index) |
+| **Row count** | Millions | Thousands |
+| **Update pattern** | Batch overwrite | Row-level INSERT/UPDATE |
+| **Transaction** | Iceberg ACID | PostgreSQL ACID |
+| **Concurrency** | Read-optimized | Read-Write optimized |
+| **Use case** | Large analytical data | Small operational metadata |
+
+**Kết luận:** PostgreSQL cho metadata vì query nhanh, update row-level, transactional. Iceberg cho analytical data vì scale, columnar, partitioning.
+
+---
+
+## 20. Docker Compose — Service Orchestration
+
+### Câu hỏi
+
+> "Docker Compose orchestrate thế nào? Các services kết nối ra sao? Memory allocation?"
+
+### Trả lời
+
+### 20.1 Docker Services Overview
+
+```yaml
+# docker-compose.yml — 9 services, ~7GB total memory
+services:
+  # ===== METADATA =====
+  postgres:     { image: postgres:15-alpine,       port: 5432,  mem: 400MB  }
+
+  # ===== STORAGE =====
+  minio:        { image: minio/minio,              port: 9000,  mem: 384MB  }
+  mc:           { image: minio/mc,                 port: -,     mem: n/a    }
+
+  # ===== CATALOG =====
+  iceberg-rest: { image: tabulario/iceberg-rest,   port: 8181,  mem: 384MB  }
+
+  # ===== PROCESSING =====
+  spark-master: { image: nexlab-spark:3.5.0,       port: 7077,  mem: 1200MB }
+  spark-worker: { image: nexlab-spark:3.5.0,       port: 8089,  mem: 1600MB }
+
+  # ===== QUERY =====
+  trino:        { image: trinodb/trino:435,        port: 8088,  mem: 1200MB }
+
+  # ===== SERVING =====
+  streamlit:    { image: nexlab-streamlit,         port: 8501,  mem: 512MB  }
+
+  # ===== ORCHESTRATION =====
+  airflow-web:  { image: nexlab-airflow:2.10.0,    port: 8080,  mem: 800MB  }
+  airflow-sch:  { image: nexlab-airflow:2.10.0,    port: -,     mem: 1300MB }
+```
+
+### 20.2 Service Dependency Graph
+
+```
+                    ┌─────────────┐
+                    │ PostgreSQL  │
+                    │   :5432     │
+                    └──────┬──────┘
+                           │
+         ┌─────────────────┼─────────────────┐
+         │                 │                 │
+    ┌────▼────┐     ┌──────▼──────┐    ┌────▼────┐
+    │  MinIO  │     │Airflow Web  │    │  Trino  │
+    │  :9000  │     │   :8080     │    │  :8088  │
+    └────┬────┘     └──────┬──────┘    └────┬────┘
+         │                 │                │
+    ┌────▼──────────┐  ┌───▼───────┐       │
+    │Iceberg REST   │  │Airflow    │       │
+    │   :8181       │  │Scheduler  │       │
+    └────┬──────────┘  └───┬───────┘       │
+         │                 │                │
+    ┌────▼────┐     ┌──────▼──────┐        │
+    │  Spark  │◀────│  Submit     │        │
+    │ Worker  │     │  Operator   │        │
+    └─────────┘     └─────────────┘        │
+                                           │
+                                    ┌──────▼──────┐
+                                    │  Streamlit  │
+                                    │   :8501     │
+                                    └─────────────┘
+```
+
+### 20.3 Health Checks
+
+```yaml
+minio:
+  healthcheck:
+    test: ["CMD", "mc", "ready", "local"]
+    interval: 10s
+    retries: 5
+
+postgres:
+  healthcheck:
+    test: ["CMD-SHELL", "pg_isready -U postgres"]
+    interval: 5s
+    retries: 5
+
+iceberg-rest:
+  healthcheck:
+    test: ["CMD", "wget", "--spider", "-q", "http://localhost:8181"]
+    interval: 10s
+```
+
+### 20.4 Docker Network
+
+```yaml
+networks:
+  nexlab_net:
+    driver: bridge
+
+# Tất cả services đều kết nối quanexlab_net
+# Service names = DNS names (e.g., "minio", "postgres", "iceberg-rest")
+```
+
+---
+
+## 21. Streamlit Dashboard
+
+### Câu hỏi
+
+> "Streamlit dashboard kết nối với data source thế nào? Tại sao dùng Streamlit thay vì Grafana hay Superset?"
+
+### Trả lời
+
+### 21.1 Dashboard Architecture
+
+```
+┌─────────────────────────────────────────────┐
+│         Streamlit Dashboard (:8501)         │
+│              (512MB RAM)                    │
+│                                             │
+│  ┌────────────────┐  ┌────────────────┐    │
+│  │  Trino Client  │  │  PostgreSQL    │    │
+│  │  (Gold data)   │  │  (DQ results)  │    │
+│  └───────┬────────┘  └───────┬────────┘    │
+└──────────┼───────────────────┼─────────────┘
+           │                   │
+     ┌─────▼─────┐      ┌─────▼─────┐
+     │   Trino   │      │ PostgreSQL │
+     │   :8088   │      │   :5432    │
+     └───────────┘      └───────────┘
+```
+
+### 21.2 Code
+
+```python
+# dashboard/app.py
+import trino
+import streamlit as st
+import pandas as pd
+
+@st.cache_data(ttl=300)  # Cache 5 phút
+def query_gold(sql: str) -> pd.DataFrame:
+    conn = trino.connect(
+        host="trino",
+        port=8080,
+        catalog="lakehouse",
+        schema="gold"
+    )
+    return pd.read_sql(sql, conn)
+
+# 1. KPI Cards
+col1, col2, col3 = st.columns(3)
+col1.metric("Total Revenue", f"${revenue:,.0f}")
+col2.metric("Total Trips", f"{trips:,.0f}")
+col3.metric("Avg Fare", f"${avg_fare:.2f}")
+
+# 2. Charts (Plotly)
+st.plotly_chart(fig_revenue_trend)
+st.plotly_chart(fig_zone_comparison)
+st.plotly_chart(fig_hourly_demand)
+```
+
+### 21.3 Tại sao Streamlit?
+
+| Tool | Advantage | Disadvantage | chosen? |
+|------|-----------|-------------|---------|
+| **Streamlit** | Python-native, rapid prototyping, Plotly | Not for production at scale | ✅ |
+| **Grafana** | Production-ready, alerting | Limited Python, needs plugins for Iceberg | ❌ |
+| **Apache Superset** | Feature-rich, SQL-first | Complex setup, heavy | ❌ |
+| **Dash** | Flexible, Plotly-based | More boilerplate than Streamlit | ❌ |
+| **Tableau/PowerBI** | Enterprise features | Commercial, not Python-native | ❌ |
+
+**Streamlit chosen vì:** Đơn giản, Python-only, nhanh prototype, Plotly integration tốt, phù hợp demo project.
+
+### 21.4 Bilingual Support
+
+```python
+# Language toggle
+lang = st.sidebar.selectbox("Language", ["English", "Tiếng Việt"])
+
+texts = {
+    "en": {"title": "NYC Taxi Trip Analysis", "revenue": "Total Revenue"},
+    "vi": {"title": "Phân Tích Chuyến Taxi NYC", "revenue": "Tổng Doanh Thu"}
+}
+st.title(texts[lang]["title"])
+```
+
+---
+
+## 22. Structured Logging với structlog
+
+### Câu hỏi
+
+> "Tại sao dùng structlog thay vì print() hay logging chuẩn? JSON log format có lợi ích gì?"
+
+### Trả lời
+
+**structlog = Structured logging library — tạo JSON logs machine-readable, dễ parse và search.**
+
+### 22.1 So sánh logging approaches
+
+```python
+# ❌ print() — không có timestamp, level, context
+print("Starting ingestion")
+print(f"Processed {count} rows")
+
+# ❌ logging chuẩn — semi-structured, khó parse
+logging.info("Starting ingestion for file %s", filename)
+
+# ✅ structlog — structured, machine-readable, contextual
+logger.info("ingestion_started", file=filename, layer="bronze")
+logger.info("ingestion_completed", file=filename, rows=78000000, duration_sec=342)
+```
+
+### 22.2 Output comparison
+
+```
+print():
+  Starting ingestion yellow_tripdata_2023-01.parquet
+
+logging():
+  2026-07-30 10:00:00 INFO Starting ingestion yellow_tripdata_2023-01.parquet
+
+structlog (JSON):
+  {"event": "ingestion_started", "file": "yellow_tripdata_2023-01.parquet",
+   "layer": "bronze", "timestamp": "2026-07-30T10:00:00Z"}
+```
+
+### 22.3 Trong dự án
+
+```python
+# jobs/shared/logger.py
+import structlog
+
+logger = structlog.get_logger()
+
+# Trong ETL job
+logger.info("ingestion_started",
+    file="yellow_tripdata_2023-01.parquet",
+    layer="bronze",
+    cob_dt="2023-01-31"
+)
+logger.info("ingestion_completed",
+    file="yellow_tripdata_2023-01.parquet",
+    rows=6500000,
+    duration_sec=342
+)
+```
+
+**Lợi ích:**
+- **Log aggregation** — ELK/Datadog parse JSON automatically
+- **Filtering** — `grep '"event":"ingestion_started"'`
+- **Metrics** — extract `rows`, `duration_sec` cho monitoring
+- **Context binding** — mỗi job tự attach metadata
+
+---
+
+## 23. ETL Flag Tracking & Idempotency
+
+### Câu hỏi
+
+> "ETL flag tracking hoạt động thế nào? Tại sao cần idempotency? Pipeline chạy lại có bị duplicate không?"
+
+### Trả lời
+
+### 23.1 ETL Flag Flow
+
+```sql
+-- PostgreSQL: ops.flag_job_etl
+-- Mỗi job khi chạy:
+--   1. INSERT status = 'R' (Running)
+--   2. Khi xong: UPDATE status = 'S' (Success) hoặc 'F' (Failed)
+```
+
+```
+Pipeline Execution Flow:
+
+  ┌─────────────────────────────────────────────┐
+  │ 1. CHECK flag (SqlSensor)                  │
+  │    SELECT status FROM ops.flag_job_etl      │
+  │    WHERE job_name = 'ingest_trips'          │
+  │    AND status = 'S'                         │
+  │    → Nếu chưa Success → WAIT                │
+  └──────────────────┬──────────────────────────┘
+                     │
+  ┌──────────────────▼──────────────────────────┐
+  │ 2. SET flag = 'R' (Running)                │
+  │    INSERT INTO ops.flag_job_etl             │
+  │    VALUES ('transform_trips', 'silver',     │
+  │            cob_dt, 'R', NOW(), NULL)        │
+  └──────────────────┬──────────────────────────┘
+                     │
+  ┌──────────────────▼──────────────────────────┐
+  │ 3. EXECUTE Spark job                        │
+  │    spark-submit transform_trips.py          │
+  └──────────────────┬──────────────────────────┘
+                     │
+  ┌──────────────────▼──────────────────────────┐
+  │ 4. UPDATE flag = 'S' (Success) or 'F'       │
+  │    UPDATE ops.flag_job_etl SET status = 'S' │
+  │    WHERE job_name = 'transform_trips'       │
+  └─────────────────────────────────────────────┘
+```
+
+### 23.2 Idempotency — Chạy lại an toàn
+
+**Idempotency = Chạy pipeline 2 lần với cùng input → kết quả giống nhau, không duplicate.**
+
+```python
+# Bronze: Append mode → KHÔNG idempotent (cần file tracking)
+df.write.format("iceberg").mode("append").saveAsTable("bronze.yellow_trips")
+# → Nếu chạy 2 lần: duplicate rows!
+# Giải pháp: Track files đã ingest trong metadata
+
+# Silver: OverwritePartitions → Idempotent ✅
+df.write.format("iceberg").mode("overwrite") \
+  .option("overwriteExpressions", "cob_dt = '2023-01-31'") \
+  .saveAsTable("silver.fact_trips")
+# → Chạy 2 lần: cùng kết quả, partition bị overwrite
+
+# Gold: OverwritePartitions → Idempotent ✅
+df.write.format("iceberg").mode("overwrite") \
+  .option("overwriteExpressions", "cob_dt = '2023-01-31'") \
+  .saveAsTable("gold.mart_daily_revenue")
+```
+
+### 23.3 Cross-DAG Dependencies
+
+```
+DAG 1: nyctlc_pipeline_dag
+  bronze_ingest_trips
+       ↓
+  silver_transform_trips  →  SET flag_job_etl (transform_trips, 'S')
+       ↓
+  gold_daily_revenue
+
+DAG 2 (hypothetical): another_dag
+  SqlSensor: check flag_job_etl where job='transform_trips' AND status='S'
+       ↓
+  downstream_task
+```
+
+---
+
+## 24. Partitioning Strategy
+
+### Câu hỏi
+
+> "Tại sao partition theo tháng? Có partition strategy nào khác không? Partition pruning hoạt động thế nào?"
+
+### Trả lời
+
+### 24.1 Partition Strategy trong dự án
+
+| Table | Partitioning | Reason |
+|-------|-------------|--------|
+| `bronze.yellow_trips` | `MONTH(cob_dt)` | Raw data, query theo tháng |
+| `silver.fact_trips` | `cob_dt` (DATE) | Query theo ngày cụ thể |
+| `gold.mart_daily_revenue` | `cob_dt` (DATE) | Query theo ngày |
+| `gold.mart_zone_stats` | `cob_dt` (DATE) | Query theo tháng |
+| `gold.mart_hourly_patterns` | `cob_dt` (DATE) | Query theo ngày |
+
+### 24.2 Partition Pruning
+
+```
+Query: SELECT * FROM silver.fact_trips WHERE cob_dt = '2023-06-15'
+
+WITHOUT partition pruning:
+  → Scan ALL 74M rows → ~30 giây
+
+WITH partition pruning:
+  → Iceberg metadata: cob_dt='2023-06-15' → 1 partition, ~200K rows
+  → Scan 200K rows → < 1 giây
+```
+
+```
+Iceberg Metadata Lookup:
+
+1. Query predicate: cob_dt = '2023-06-15'
+2. Manifest file: partition value = '2023-06-15' → 1 data file
+3. Skip: all other 364 daily partitions (364 files not read)
+4. Read: 1 file (~50MB) instead of 365 files (~18GB)
+```
+
+### 24.3 Partition Evolution
+
+```
+Bronze:  MONTH(cob_dt)  → 12 partitions (one per month)
+Silver:  cob_dt (DATE)  → 365 partitions (one per day)
+
+Khi query Silver với WHERE cob_dt = '2023-06-15':
+  - Iceberg: chỉ cần read partition '2023-06-15'
+  - 1 partition / 365 total = 0.27% data scanned
+```
+
+### 24.4 File Size Strategy
+
+```sql
+-- Bronze table: target 256MB per file
+TBLPROPERTIES ('write.target-file-size-bytes' = '268435456')
+-- 78M rows / 12 months = ~6.5M rows/month
+-- 6.5M rows × ~300 bytes = ~1.9GB → 8 files per partition
+```
+
+---
+
 ## Tổng Kết
 
 | Category | Số câu hỏi | Key Takeaways |
@@ -909,7 +1891,13 @@ def query_trino(sql):
 | **Pipeline** | 3 | Incremental, schema evolution, idempotency |
 | **Orchestration** | 2 | Airflow overhead, alternatives |
 | **Testing** | 2 | pytest + DQ checks |
-| **Project-specific** | 5 | Spark config, MinIO, PostgreSQL, Trino, Dashboard |
+| **Iceberg & Catalog** | 2 | Table format + REST catalog |
+| **Object Storage** | 1 | MinIO S3-compatible |
+| **Query Engine** | 1 | Trino for OLAP, Spark for ETL |
+| **Infrastructure** | 3 | Docker Compose, PostgreSQL, Streamlit |
+| **Operations** | 3 | Structured logging, ETL flags, partitioning |
+
+**Tổng cộng: 24 câu hỏi phỏng vấn**
 
 ---
 

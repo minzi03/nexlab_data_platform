@@ -1,0 +1,2548 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Q&A Phong Van - Nexlab Data Engineer</title>
+    <style>
+        @page {
+            size: A4;
+            margin: 2cm;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            max-width: 100%;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        h1 {
+            color: #2c3e50;
+            border-bottom: 3px solid #3498db;
+            padding-bottom: 10px;
+            font-size: 24px;
+        }
+        h2 {
+            color: #2980b9;
+            border-bottom: 2px solid #ecf0f1;
+            padding-bottom: 8px;
+            margin-top: 40px;
+            font-size: 20px;
+            page-break-after: avoid;
+        }
+        h3 {
+            color: #34495e;
+            font-size: 16px;
+            margin-top: 25px;
+        }
+        h4 {
+            color: #7f8c8d;
+            font-size: 14px;
+        }
+        table {
+            border-collapse: collapse;
+            width: 100%;
+            margin: 15px 0;
+            font-size: 13px;
+        }
+        th, td {
+            border: 1px solid #bdc3c7;
+            padding: 8px 12px;
+            text-align: left;
+        }
+        th {
+            background-color: #3498db;
+            color: white;
+            font-weight: bold;
+        }
+        tr:nth-child(even) {
+            background-color: #f9f9f9;
+        }
+        code {
+            background-color: #f4f4f4;
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-family: 'Consolas', 'Monaco', monospace;
+            font-size: 12px;
+        }
+        pre {
+            background-color: #2d2d2d;
+            color: #f8f8f2;
+            padding: 15px;
+            border-radius: 5px;
+            overflow-x: auto;
+            font-size: 12px;
+            line-height: 1.4;
+            page-break-inside: avoid;
+        }
+        pre code {
+            background-color: transparent;
+            color: inherit;
+            padding: 0;
+        }
+        blockquote {
+            border-left: 4px solid #3498db;
+            margin: 15px 0;
+            padding: 10px 20px;
+            background-color: #ecf0f1;
+            font-style: italic;
+        }
+        strong {
+            color: #2c3e50;
+        }
+        hr {
+            border: none;
+            border-top: 1px solid #ecf0f1;
+            margin: 30px 0;
+        }
+        ul, ol {
+            margin: 10px 0;
+            padding-left: 30px;
+        }
+        li {
+            margin: 5px 0;
+        }
+        .emoji {
+            font-size: 18px;
+        }
+        @media print {
+            body {
+                padding: 0;
+            }
+            h2 {
+                page-break-before: auto;
+            }
+        }
+    </style>
+</head>
+<body>
+<h1 id="cau-hoi-phong-van-mentor-qa">🎤 Câu Hỏi Phỏng Vấn — Mentor Q&amp;A</h1>
+<blockquote>
+<p>Danh sách câu hỏi và trả lời mô phỏng buổi phỏng vấn hướng dẫn (mentoring session)
+NYC TLC Trip Data Lakehouse — Nexlab Data Engineer Entrance Test</p>
+</blockquote>
+<hr />
+<h2 id="muc-luc">Mục Lục</h2>
+<h3 id="kien-thuc-nen-tang-fundamentals">Kiến thức nền tảng (Fundamentals)</h3>
+<ol>
+<li><a href="#1-tại-sao-sử-dụng-parquet-thay-vì-csv">Data Format — Parquet vs CSV</a></li>
+<li><a href="#2-tại-sao-columnar-là-tối-ưu-cho-olap">Columnar Storage &amp; OLAP</a></li>
+<li><a href="#3-spark-vs-pandas-vs-polars">Spark vs Pandas vs Polars</a></li>
+<li><a href="#4-slowly-changing-dimension-scd">Slowly Changing Dimension (SCD)</a></li>
+<li><a href="#5-xử-lý-dữ-liệu-mới增量增量">Incremental Processing</a></li>
+<li><a href="#6-schema-evolution">Schema Evolution</a></li>
+<li><a href="#7-medallion-architecture">Medallion Architecture</a></li>
+<li><a href="#8-fact-vs-dimension">Fact vs Dimension</a></li>
+<li><a href="#9-visualization--business-questions">Visualization &amp; Business Questions</a></li>
+</ol>
+<h3 id="kien-truc-dich-vu-architecture-services">Kiến trúc &amp; Dịch vụ (Architecture &amp; Services)</h3>
+<ol>
+<li><a href="#14-apache-iceberg--table-format-cho-data-lake">Apache Iceberg — Table Format cho Data Lake</a></li>
+<li><a href="#15-iceberg-rest-catalog">Iceberg REST Catalog</a></li>
+<li><a href="#16-minio--object-storage-s3-compatible">MinIO — Object Storage (S3-compatible)</a></li>
+<li><a href="#17-apache-spark--distributed-processing">Apache Spark — Distributed Processing</a></li>
+<li><a href="#18-apache-trino--olap-query-engine">Apache Trino — OLAP Query Engine</a></li>
+<li><a href="#19-postgresql--metadata-store">PostgreSQL — Metadata Store</a></li>
+<li><a href="#20-docker-compose--service-orchestration">Docker Compose — Service Orchestration</a></li>
+<li><a href="#21-streamlit-dashboard">Streamlit Dashboard</a></li>
+</ol>
+<h3 id="pipeline-operations">Pipeline &amp; Operations</h3>
+<ol>
+<li><a href="#10-airflow--orchestration">Airflow &amp; Orchestration</a></li>
+<li><a href="#11-cicd-pipeline">CI/CD Pipeline</a></li>
+<li><a href="#12-testing--data-quality">Testing &amp; Data Quality</a></li>
+<li><a href="#22-structured-logging-với-structlog">Structured Logging với structlog</a></li>
+<li><a href="#23-etl-flag-tracking--idempotency">ETL Flag Tracking &amp; Idempotency</a></li>
+<li><a href="#24-partitioning-strategy">Partitioning Strategy</a></li>
+<li><a href="#13-câu-hỏi-liên-quan-dự-án">Câu Hỏi Liên Quan Dự Án</a></li>
+</ol>
+<hr />
+<h2 id="1-tai-sao-su-dung-parquet-thay-vi-csv">1. Tại sao sử dụng Parquet thay vì CSV?</h2>
+<h3 id="cau-hoi">Câu hỏi</h3>
+<blockquote>
+<p>"Tại sao dùng Parquet mà không dùng CSV? CSV đơn giản hơn mà, tại sao phải phức tạp hóa?"</p>
+</blockquote>
+<h3 id="tra-loi">Trả lời</h3>
+<p><strong>CSV có nhiều vấn đề nghiêm trọng cho hệ thống data platform:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Vấn đề</th>
+<th>CSV</th>
+<th>Parquet</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Schema</strong></td>
+<td>Không có schema — phải infer mỗi lần đọc</td>
+<td>Schema embedded trong file</td>
+</tr>
+<tr>
+<td><strong>Data types</strong></td>
+<td>Mọi thứ đều là string, phải cast thủ công</td>
+<td>Native types (INT, DOUBLE, TIMESTAMP, ARRAY, MAP)</td>
+</tr>
+<tr>
+<td><strong>Size</strong></td>
+<td>~24GB cho 78M rows</td>
+<td>~4GB (nén 6x)</td>
+</tr>
+<tr>
+<td><strong>Read performance</strong></td>
+<td>Phải đọc toàn bộ file</td>
+<td>Column projection — chỉ đọc cột cần</td>
+</tr>
+<tr>
+<td><strong>Write</strong></td>
+<td>Append tự do, dễ bị duplicate</td>
+<td>Transactional writes</td>
+</tr>
+<tr>
+<td><strong>Mixed types</strong></td>
+<td>Báo lỗi hoặc infer sai (PyArrow cần handle)</td>
+<td>Bắt buộc đúng schema</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Ví dụ thực tế trong dự án:</strong></p>
+<div class="codehilite"><pre><span></span><code><span class="c1"># CSV: Phải infer schema mỗi lần đọc — chậm và không deterministic</span>
+<span class="n">df</span> <span class="o">=</span> <span class="n">spark</span><span class="o">.</span><span class="n">read</span><span class="o">.</span><span class="n">csv</span><span class="p">(</span><span class="s2">&quot;trips.csv&quot;</span><span class="p">,</span> <span class="n">header</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">inferSchema</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="c1"># inferSchema=True: Spark phải đọc TOÀN BỘ dữ liệu để check types → rất chậm</span>
+
+<span class="c1"># Parquet: Schema embedded, read nhanh</span>
+<span class="n">df</span> <span class="o">=</span> <span class="n">spark</span><span class="o">.</span><span class="n">read</span><span class="o">.</span><span class="n">parquet</span><span class="p">(</span><span class="s2">&quot;trips.parquet&quot;</span><span class="p">)</span>
+<span class="c1"># Spark đọc metadata trước, chỉ load columns cần thiết</span>
+</code></pre></div>
+
+<p><strong>Ngoài ra, NYC TLC công bố dữ liệu dạng Parquet:</strong>
+- File <code>yellow_tripdata_2023-01.parquet</code> đã có sẵn schema chuẩn
+- Nếu dùng CSV phải handle NULL values, encoding issues, mixed types
+- Parquet hỗ trợ predicate pushdown khi query qua Trino</p>
+<p><strong>Kết luận:</strong> Parquet không "phức tạp hơn" — nó đơn giản hơn ở layer đọc vì schema đã được xác định trước. CSV phù hợp cho data entry thủ công, không phù hợp cho hệ thống phân tích.</p>
+<hr />
+<h2 id="2-tai-sao-columnar-lai-toi-uu-cho-olap">2. Tại sao Columnar lại tối ưu cho OLAP?</h2>
+<h3 id="cau-hoi_1">Câu hỏi</h3>
+<blockquote>
+<p>"Tại sao columnar storage lại tối ưu cho OLAP? Row-based kêu gì không?"</p>
+</blockquote>
+<h3 id="tra-loi_1">Trả lời</h3>
+<p><strong>OLAP = Online Analytical Processing — query phân tích trên nhiều rows, ít columns.</strong></p>
+<p>Ví dụ query typical:</p>
+<div class="codehilite"><pre><span></span><code><span class="k">SELECT</span><span class="w"> </span><span class="n">pickup_zone_id</span><span class="p">,</span><span class="w"> </span><span class="k">AVG</span><span class="p">(</span><span class="n">total_amount</span><span class="p">)</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">fact_trips</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">trip_date</span><span class="w"> </span><span class="k">BETWEEN</span><span class="w"> </span><span class="s1">&#39;2023-01-01&#39;</span><span class="w"> </span><span class="k">AND</span><span class="w"> </span><span class="s1">&#39;2023-03-31&#39;</span>
+<span class="k">GROUP</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">pickup_zone_id</span><span class="p">;</span>
+</code></pre></div>
+
+<p><strong>Row-based (OLTP):</strong></p>
+<div class="codehilite"><pre><span></span><code>Row 1: [1, 2, 2023-01-01 08:30, 2023-01-01 08:45, 142, 68, 2, 3.2, 15.5, 2.0, 19.5, 1, 15.0]
+Row 2: [1, 2, 2023-01-01 09:10, 2023-01-01 09:25, 142, 79, 1, 5.1, 22.0, 4.5, 28.5, 2, 15.0]
+...
+→ Phải đọc TOÀN BỘ mỗi row để lấy 2 columns (pickup_zone_id, total_amount)
+→ Đọc 13 columns × 78M rows = ~1 tỷ values
+</code></pre></div>
+
+<p><strong>Column-based (OLAP):</strong></p>
+<div class="codehilite"><pre><span></span><code>pickup_zone_id: [142, 142, 79, 237, 132, ...]  ← Chỉ đọc cột này
+total_amount:   [19.5, 28.5, 14.0, 45.2, ...]  ← Và cột này
+→ Đọc 2 columns × 78M rows = ~156M values (giảm ~85%)
+</code></pre></div>
+
+<p><strong>Columnar advantages cụ thể:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Feature</th>
+<th>Giải thích</th>
+<th>Impact</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Column projection</strong></td>
+<td>Chỉ đọc cột cần query</td>
+<td>Giảm I/O 50-90%</td>
+</tr>
+<tr>
+<td><strong>Better compression</strong></td>
+<td>Cùng type → nén tốt hơn (RLE, dictionary encoding)</td>
+<td>File size giảm 6-10x</td>
+</tr>
+<tr>
+<td><strong>Predicate pushdown</strong></td>
+<td>Đọc metadata trước, skip blocks không match</td>
+<td>Tránh scan toàn bộ</td>
+</tr>
+<tr>
+<td><strong>Vectorized execution</strong></td>
+<td>SIMD operations trên contiguous array</td>
+<td>CPU cache-friendly</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Trong dự án:</strong>
+- Gold layer queries chỉ cần 3-4 columns trên 74M rows
+- Columnar storage giúp query chạy nhanh hơn 5-10x so với row-based
+- Trino leverages columnar format qua Iceberg connector</p>
+<hr />
+<h2 id="3-spark-vs-pandas-vs-polars">3. Spark vs Pandas vs Polars</h2>
+<h3 id="cau-hoi_2">Câu hỏi</h3>
+<blockquote>
+<p>"Nếu dữ liệu chỉ có 1GB, tại sao dùng Spark mà không dùng Pandas hay Polars?"</p>
+</blockquote>
+<h3 id="tra-loi_2">Trả lời</h3>
+<p><strong>Trường hợp 1GB:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Library</th>
+<th>Memory</th>
+<th>Parallel</th>
+<th>Suitable</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Pandas</strong></td>
+<td>1 core, load toàn bộ vào RAM</td>
+<td>❌ Single-threaded</td>
+<td>✅ Nếu &lt; 8GB RAM</td>
+</tr>
+<tr>
+<td><strong>Polars</strong></td>
+<td>Lazy evaluation, multi-threaded</td>
+<td>✅ Multi-core</td>
+<td>✅ Nếu &lt; 16GB RAM</td>
+</tr>
+<tr>
+<td><strong>Spark</strong></td>
+<td>Distributed, spill to disk</td>
+<td>✅ Multi-node</td>
+<td>✅ Bất kỳ kích thước nào</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Trong dự án, dữ liệu KHÔNG phải 1GB:</strong>
+- <strong>78M rows</strong> raw → khoảng <strong>10-24GB</strong> on disk (CSV/Parquet)
+- Khi load vào memory: Pandas cần ~40-80GB RAM (không đủ trên 1 máy)
+- Spark worker có 16GB executor memory + spill to disk → xử lý được</p>
+<p><strong>Tại sao chọn Spark cho dự án này:</strong></p>
+<div class="codehilite"><pre><span></span><code>Dữ liệu: 78M rows
+         ↓
+┌─────────────────────────────────────────┐
+│ Pandas: 40-80GB RAM → CRASH            │
+│ Polars: 16-32GB RAM → Có thể được       │
+│ Spark: 1 worker × 16GB → Xử lý OK      │
+│ Spark: 4 workers × 16GB → Nhanh 4x     │
+└─────────────────────────────────────────┘
+</code></pre></div>
+
+<p><strong>Tuy nhiên, nếu chỉ xử lý 1GB:</strong>
+- <strong>Dùng Pandas</strong> nếu đơn giản, single machine
+- <strong>Dùng Polars</strong> nếu cần nhanh hơn Pandas 10x
+- <strong>Dùng Spark</strong> nếu cần scale sau này, hoặc integrate với Iceberg/S3</p>
+<p><strong>Spark advantages trong dự án:</strong>
+- <strong>Native Iceberg integration</strong> — write directly to Iceberg tables
+- <strong>Partition management</strong> — overwritePartitions, partition pruning
+- <strong>Fault tolerance</strong> — Spark tự recover nếu executor crash
+- <strong>Lazy evaluation</strong> — tối ưu query plan trước khi chạy
+- <strong>Integration với Airflow</strong> — SparkSubmitOperator</p>
+<p><strong>Kết luận:</strong> Với 78M rows (~24GB), Spark là lựa chọn đúng. Nếu chỉ 1GB, Pandas/Polars sẽ nhanh hơn vì không có overhead distributed computing.</p>
+<hr />
+<h2 id="4-slowly-changing-dimension-scd">4. Slowly Changing Dimension (SCD)</h2>
+<h3 id="cau-hoi_3">Câu hỏi</h3>
+<blockquote>
+<p>"SCD là gì? Tại sao dùng SCD Type 1 cho dim_zones?"</p>
+</blockquote>
+<h3 id="tra-loi_3">Trả lời</h3>
+<p><strong>SCD = Slowly Changing Dimension</strong> — cách xử lý khi dữ liệu dimension thay đổi theo thời gian.</p>
+<p><strong>Ví dụ thực tế:</strong></p>
+<div class="codehilite"><pre><span></span><code>Zone 142: &quot;JFK Airport&quot; năm 2023
+→ Nếu NYC đổi tên zone 142 thành &quot;JFK International&quot; năm 2024,
+  làm sao giữ lịch sử?
+
+SCD Type 0: Ghi đè, không giữ lịch sử
+SCD Type 1: Ghi đè + metadata (effective_from/to)    ← DỰ ÁN DÙNG LOẠI NÀY
+SCD Type 2: Giữ TOÀN BỘ history (duplicate rows)
+SCD Type 3: Giữ 1 version trước
+</code></pre></div>
+
+<p><strong>Trong dự án — dim_zones SCD Type 1:</strong></p>
+<div class="codehilite"><pre><span></span><code><span class="c1">-- Zone 142 khi mới ingest</span>
+<span class="o">|</span><span class="w"> </span><span class="n">zone_id</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">zone_name</span><span class="w">    </span><span class="o">|</span><span class="w"> </span><span class="n">effective_from</span><span class="w">       </span><span class="o">|</span><span class="w"> </span><span class="n">effective_to</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">is_current</span><span class="w"> </span><span class="o">|</span>
+<span class="o">|</span><span class="c1">---------|-------------|---------------------|-------------|-----------|</span>
+<span class="o">|</span><span class="w"> </span><span class="mi">142</span><span class="w">     </span><span class="o">|</span><span class="w"> </span><span class="n">JFK</span><span class="w"> </span><span class="n">Airport</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="mi">2023</span><span class="o">-</span><span class="mi">01</span><span class="o">-</span><span class="mi">01</span><span class="w"> </span><span class="mi">00</span><span class="p">:</span><span class="mi">00</span><span class="p">:</span><span class="mi">00</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="k">NULL</span><span class="w">        </span><span class="o">|</span><span class="w"> </span><span class="k">TRUE</span><span class="w">      </span><span class="o">|</span>
+
+<span class="c1">-- Zone 142 khi data mới cập nhật (nếu tên thay đổi)</span>
+<span class="o">|</span><span class="w"> </span><span class="n">zone_id</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">zone_name</span><span class="w">        </span><span class="o">|</span><span class="w"> </span><span class="n">effective_from</span><span class="w">       </span><span class="o">|</span><span class="w"> </span><span class="n">effective_to</span><span class="w">         </span><span class="o">|</span><span class="w"> </span><span class="n">is_current</span><span class="w"> </span><span class="o">|</span>
+<span class="o">|</span><span class="c1">---------|-----------------|---------------------|---------------------|-----------|</span>
+<span class="o">|</span><span class="w"> </span><span class="mi">142</span><span class="w">     </span><span class="o">|</span><span class="w"> </span><span class="n">JFK</span><span class="w"> </span><span class="n">Airport</span><span class="w">     </span><span class="o">|</span><span class="w"> </span><span class="mi">2023</span><span class="o">-</span><span class="mi">01</span><span class="o">-</span><span class="mi">01</span><span class="w"> </span><span class="mi">00</span><span class="p">:</span><span class="mi">00</span><span class="p">:</span><span class="mi">00</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="mi">2024</span><span class="o">-</span><span class="mi">06</span><span class="o">-</span><span class="mi">01</span><span class="w"> </span><span class="mi">00</span><span class="p">:</span><span class="mi">00</span><span class="p">:</span><span class="mi">00</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="k">FALSE</span><span class="w">     </span><span class="o">|</span>
+<span class="o">|</span><span class="w"> </span><span class="mi">142</span><span class="w">     </span><span class="o">|</span><span class="w"> </span><span class="n">JFK</span><span class="w"> </span><span class="n">International</span><span class="o">|</span><span class="w"> </span><span class="mi">2024</span><span class="o">-</span><span class="mi">06</span><span class="o">-</span><span class="mi">01</span><span class="w"> </span><span class="mi">00</span><span class="p">:</span><span class="mi">00</span><span class="p">:</span><span class="mi">00</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="k">NULL</span><span class="w">                </span><span class="o">|</span><span class="w"> </span><span class="k">TRUE</span><span class="w">      </span><span class="o">|</span>
+</code></pre></div>
+
+<p><strong>Code trong transform_zones.py:</strong></p>
+<div class="codehilite"><pre><span></span><code><span class="c1"># Full refresh — mỗi lần chạy tạo mới toàn bộ</span>
+<span class="c1"># is_current = TRUE cho tất cả rows mới</span>
+<span class="c1"># effective_from = NOW(), effective_to = NULL</span>
+<span class="c1"># Rows cũ sẽ có effective_to = NOW()</span>
+</code></pre></div>
+
+<p><strong>Tại sao chọn SCD Type 1:</strong>
+- Zone data ít thay đổi (265 zones, tĩnh)
+- Không cần query history zones
+- Đơn giản, không duplicate rows
+- Full refresh nhanh (265 rows)</p>
+<p><strong>Khi nào dùng SCD Type 2:</strong>
+- Khi cần query "zone name tại thời điểm trip xảy ra"
+- Khi cần audit trail
+- Khi zone data thay đổi thường xuyên</p>
+<hr />
+<h2 id="5-incremental-processing-xu-ly-du-lieu-moi">5. Incremental Processing (Xử lý dữ liệu mới)</h2>
+<h3 id="cau-hoi_4">Câu hỏi</h3>
+<blockquote>
+<p>"Sau khi xử lý hết dữ liệu, nếu có thêm dữ liệu mới từ nguồn, pipeline sẽ xử lý thế nào để tránh chạy lại toàn bộ?"</p>
+</blockquote>
+<h3 id="tra-loi_4">Trả lời</h3>
+<p><strong>Pipeline hiện tại sử dụng 3 cơ chế incremental:</strong></p>
+<h3 id="51-partition-based-incremental">5.1 Partition-based Incremental</h3>
+<div class="codehilite"><pre><span></span><code><span class="c1"># Bronze: Append only — không bao giờ overwrite</span>
+<span class="n">df</span><span class="o">.</span><span class="n">write</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="s2">&quot;iceberg&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">mode</span><span class="p">(</span><span class="s2">&quot;append&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">saveAsTable</span><span class="p">(</span><span class="s2">&quot;bronze.yellow_trips&quot;</span><span class="p">)</span>
+
+<span class="c1"># Silver/Gold: overwritePartitions — chỉ overwrite partition cụ thể</span>
+<span class="n">df</span><span class="o">.</span><span class="n">write</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="s2">&quot;iceberg&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">mode</span><span class="p">(</span><span class="s2">&quot;overwrite&quot;</span><span class="p">)</span> \
+  <span class="o">.</span><span class="n">option</span><span class="p">(</span><span class="s2">&quot;overwriteExpressions&quot;</span><span class="p">,</span> <span class="s2">&quot;cob_dt = &#39;2023-12-31&#39;&quot;</span><span class="p">)</span> \
+  <span class="o">.</span><span class="n">saveAsTable</span><span class="p">(</span><span class="s2">&quot;silver.fact_trips&quot;</span><span class="p">)</span>
+</code></pre></div>
+
+<p><strong>Khi data mới tháng 01/2024 đến:</strong></p>
+<div class="codehilite"><pre><span></span><code><span class="mf">1.</span><span class="w"> </span><span class="n">download</span><span class="o">.</span><span class="n">py</span><span class="p">:</span><span class="w"> </span><span class="n">Tải</span><span class="w"> </span><span class="n">file</span><span class="w"> </span><span class="n">yellow_tripdata_2024</span><span class="o">-</span><span class="mf">01.</span><span class="n">parquet</span>
+<span class="mf">2.</span><span class="w"> </span><span class="n">Bronze</span><span class="p">:</span><span class="w"> </span><span class="n">Append</span><span class="w"> </span><span class="n">vào</span><span class="w"> </span><span class="n">partition</span><span class="w"> </span><span class="n">cob_dt</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;2024-01-31&#39;</span>
+<span class="mf">3.</span><span class="w"> </span><span class="n">Silver</span><span class="p">:</span><span class="w"> </span><span class="n">Overwrite</span><span class="w"> </span><span class="n">partition</span><span class="w"> </span><span class="n">cob_dt</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;2024-01-31&#39;</span>
+<span class="mf">4.</span><span class="w"> </span><span class="n">Gold</span><span class="p">:</span><span class="w"> </span><span class="n">Overwrite</span><span class="w"> </span><span class="n">partitions</span><span class="w"> </span><span class="n">liên</span><span class="w"> </span><span class="n">quan</span>
+</code></pre></div>
+
+<p>→ <strong>Chỉ xử lý partition mới, không touch partitions cũ</strong></p>
+<h3 id="52-file-level-tracking">5.2 File-level Tracking</h3>
+<div class="codehilite"><pre><span></span><code><span class="c1"># Bronze job track哪些 files đã ingest</span>
+<span class="c1"># Nếu file đã có trong bronze → skip</span>
+<span class="c1"># Nếu file mới → append</span>
+</code></pre></div>
+
+<h3 id="53-etl-flag-tracking">5.3 ETL Flag Tracking</h3>
+<div class="codehilite"><pre><span></span><code><span class="c1">-- PostgreSQL: ops.flag_job_etl</span>
+<span class="c1">-- Theo dõi status: R (Running), S (Success), F (Failed)</span>
+<span class="c1">-- Pipeline check flag trước khi chạy</span>
+<span class="c1">-- Nếu S và cob_dt đã xử lý → skip</span>
+</code></pre></div>
+
+<h3 id="54-incremental-flow">5.4 Incremental Flow</h3>
+<div class="codehilite"><pre><span></span><code><span class="n">Data</span><span class="w"> </span><span class="nl">mới:</span><span class="w"> </span><span class="n">yellow_tripdata_2024</span><span class="o">-</span><span class="mf">01.</span><span class="n">parquet</span>
+<span class="w">        </span><span class="err">│</span>
+<span class="w">        </span><span class="err">▼</span>
+<span class="w">   </span><span class="err">┌─────────────┐</span>
+<span class="w">   </span><span class="err">│</span><span class="w">   </span><span class="n">BRONZE</span><span class="w">    </span><span class="err">│</span><span class="w">  </span><span class="n">Append</span><span class="w"> </span><span class="p">(</span><span class="n">không</span><span class="w"> </span><span class="n">overwrite</span><span class="p">)</span>
+<span class="w">   </span><span class="err">│</span><span class="w"> </span><span class="n">yellow_trips</span><span class="err">│</span><span class="w">  </span><span class="err">→</span><span class="w"> </span><span class="n">Chỉ</span><span class="w"> </span><span class="n">thêm</span><span class="w"> </span><span class="n">rows</span><span class="w"> </span><span class="n">mới</span><span class="w"> </span><span class="n">vào</span><span class="w"> </span><span class="n">partition</span><span class="w"> </span><span class="mh">2024</span><span class="o">-</span><span class="mh">01</span>
+<span class="w">   </span><span class="err">└──────┬──────┘</span>
+<span class="w">          </span><span class="err">│</span>
+<span class="w">          </span><span class="err">▼</span>
+<span class="w">   </span><span class="err">┌─────────────┐</span>
+<span class="w">   </span><span class="err">│</span><span class="w">   </span><span class="n">SILVER</span><span class="w">    </span><span class="err">│</span><span class="w">  </span><span class="n">Overwrite</span><span class="w"> </span><span class="n">partition</span><span class="w"> </span><span class="mh">2024</span><span class="o">-</span><span class="mh">01</span>
+<span class="w">   </span><span class="err">│</span><span class="w"> </span><span class="n">fact_trips</span><span class="w">  </span><span class="err">│</span><span class="w">  </span><span class="err">→</span><span class="w"> </span><span class="n">Chỉ</span><span class="w"> </span><span class="n">xử</span><span class="w"> </span><span class="n">lý</span><span class="w"> </span><span class="n">partition</span><span class="w"> </span><span class="mh">2024</span><span class="o">-</span><span class="mh">01</span>
+<span class="w">   </span><span class="err">└──────┬──────┘</span>
+<span class="w">          </span><span class="err">│</span>
+<span class="w">          </span><span class="err">▼</span>
+<span class="w">   </span><span class="err">┌─────────────┐</span>
+<span class="w">   </span><span class="err">│</span><span class="w">    </span><span class="n">GOLD</span><span class="w">     </span><span class="err">│</span><span class="w">  </span><span class="n">Overwrite</span><span class="w"> </span><span class="n">partitions</span><span class="w"> </span><span class="n">affected</span>
+<span class="w">   </span><span class="err">│</span><span class="w"> </span><span class="n">daily_rev</span><span class="w">   </span><span class="err">│</span><span class="w">  </span><span class="err">→</span><span class="w"> </span><span class="n">Chỉ</span><span class="w"> </span><span class="n">update</span><span class="w"> </span><span class="n">aggregations</span><span class="w"> </span><span class="n">cho</span><span class="w"> </span><span class="mh">2024</span><span class="o">-</span><span class="mh">01</span>
+<span class="w">   </span><span class="err">└─────────────┘</span>
+</code></pre></div>
+
+<p><strong>Kết quả:</strong> Pipeline xử lý ~6.5M rows (tháng mới) thay vì 78M rows (toàn bộ).</p>
+<hr />
+<h2 id="6-schema-evolution">6. Schema Evolution</h2>
+<h3 id="cau-hoi_5">Câu hỏi</h3>
+<blockquote>
+<p>"Giả sử thay đổi schema — thêm 1 cột nữa, pipeline xử lý thế nào?"</p>
+</blockquote>
+<h3 id="tra-loi_5">Trả lời</h3>
+<p><strong>Apache Iceberg hỗ trợ Schema Evolution native:</strong></p>
+<h3 id="61-them-cot-moi">6.1 Thêm cột mới</h3>
+<div class="codehilite"><pre><span></span><code><span class="c1">-- Thêm cột &quot;tip_percentage&quot; vào fact_trips</span>
+<span class="k">ALTER</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">lakehouse</span><span class="p">.</span><span class="n">silver</span><span class="p">.</span><span class="n">fact_trips</span><span class="w"> </span><span class="k">ADD</span><span class="w"> </span><span class="k">COLUMN</span><span class="w"> </span><span class="n">tip_percentage</span><span class="w"> </span><span class="n">DOUBLE</span><span class="p">;</span>
+</code></pre></div>
+
+<div class="codehilite"><pre><span></span><code><span class="c1"># Code hiện tại trong transform_trips.py — thêm 1 dòng</span>
+<span class="n">df</span> <span class="o">=</span> <span class="n">df</span><span class="o">.</span><span class="n">withColumn</span><span class="p">(</span><span class="s2">&quot;tip_percentage&quot;</span><span class="p">,</span>
+    <span class="n">F</span><span class="o">.</span><span class="n">when</span><span class="p">(</span><span class="n">F</span><span class="o">.</span><span class="n">col</span><span class="p">(</span><span class="s2">&quot;total_amount&quot;</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">,</span>
+           <span class="n">F</span><span class="o">.</span><span class="n">col</span><span class="p">(</span><span class="s2">&quot;tip_amount&quot;</span><span class="p">)</span> <span class="o">/</span> <span class="n">F</span><span class="o">.</span><span class="n">col</span><span class="p">(</span><span class="s2">&quot;total_amount&quot;</span><span class="p">)</span> <span class="o">*</span> <span class="mi">100</span><span class="p">)</span>
+     <span class="o">.</span><span class="n">otherwise</span><span class="p">(</span><span class="mi">0</span><span class="p">))</span>
+</code></pre></div>
+
+<h3 id="62-iceberg-schema-evolution-features">6.2 Iceberg Schema Evolution Features</h3>
+<table>
+<thead>
+<tr>
+<th>Feature</th>
+<th>Hỗ trợ</th>
+<th>Giải thích</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Add column</td>
+<td>✅</td>
+<td>Thêm cột mới</td>
+</tr>
+<tr>
+<td>Drop column</td>
+<td>✅</td>
+<td>Xóa cột</td>
+</tr>
+<tr>
+<td>Rename column</td>
+<td>✅</td>
+<td>Đổi tên cột</td>
+</tr>
+<tr>
+<td>Reorder columns</td>
+<td>✅</td>
+<td>Thay đổi thứ tự</td>
+</tr>
+<tr>
+<td>Widen types</td>
+<td>✅</td>
+<td>INT → BIGINT, FLOAT → DOUBLE</td>
+</tr>
+<tr>
+<td><strong>Breaking changes</strong></td>
+<td>❌</td>
+<td>Không được thay đổi type existing columns</td>
+</tr>
+</tbody>
+</table>
+<h3 id="63-backward-forward-compatibility">6.3 Backward &amp; Forward Compatibility</h3>
+<div class="codehilite"><pre><span></span><code>Schema v1: [trip_id, vendor_id, pickup_datetime, ...]
+Schema v2: [trip_id, vendor_id, pickup_datetime, ..., tip_percentage]
+
+Query với schema v2 trên data v1 → tip_percentage = NULL (forward compatible)
+Query với schema v1 trên data v2 → Bỏ qua cột tip_percentage (backward compatible)
+</code></pre></div>
+
+<h3 id="64-trong-du-an">6.4 Trong dự án</h3>
+<div class="codehilite"><pre><span></span><code><span class="mf">1.</span><span class="w"> </span><span class="n">Thêm</span><span class="w"> </span><span class="n">cột</span><span class="w"> </span><span class="n">trong</span><span class="w"> </span><span class="n">DDL</span><span class="w"> </span><span class="p">(</span><span class="n">ddl</span><span class="o">/</span><span class="n">iceberg_tables</span><span class="mf">.</span><span class="n">sql</span><span class="p">)</span>
+<span class="mf">2.</span><span class="w"> </span><span class="n">Update</span><span class="w"> </span><span class="n">ETL</span><span class="w"> </span><span class="n">job</span><span class="w"> </span><span class="n">trong</span><span class="w"> </span><span class="n">jobs</span><span class="o">/</span><span class="n">silver</span><span class="o">/</span><span class="n">transform_trips</span><span class="mf">.</span><span class="n">py</span>
+<span class="mf">3.</span><span class="w"> </span><span class="n">Iceberg</span><span class="w"> </span><span class="n">tự</span><span class="w"> </span><span class="n">handle</span><span class="w"> </span><span class="n">schema</span><span class="w"> </span><span class="n">evolution</span><span class="p">:</span>
+<span class="w">   </span><span class="o">-</span><span class="w"> </span><span class="n">Existing</span><span class="w"> </span><span class="n">rows</span><span class="p">:</span><span class="w"> </span><span class="n">tip_percentage</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">NULL</span>
+<span class="w">   </span><span class="o">-</span><span class="w"> </span><span class="kr">New</span><span class="w"> </span><span class="n">rows</span><span class="p">:</span><span class="w"> </span><span class="n">tip_percentage</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">calculated</span><span class="w"> </span><span class="nb">val</span><span class="n">ue</span>
+<span class="w">   </span><span class="o">-</span><span class="w"> </span><span class="n">Không</span><span class="w"> </span><span class="n">cần</span><span class="w"> </span><span class="n">rewrite</span><span class="w"> </span><span class="kr">to</span><span class="n">àn</span><span class="w"> </span><span class="n">bộ</span><span class="w"> </span><span class="kd">data</span>
+</code></pre></div>
+
+<p><strong>Kết luận:</strong> Iceberg handle schema evolution tự nhiên — chỉ cần alter table + update code. Không cần downtime hay data rewrite.</p>
+<hr />
+<h2 id="7-medallion-architecture">7. Medallion Architecture</h2>
+<h3 id="cau-hoi_6">Câu hỏi</h3>
+<blockquote>
+<p>"Tại sao dùng Medallion Architecture? Tại sao phải phân thành 3 tầng?"</p>
+</blockquote>
+<h3 id="tra-loi_6">Trả lời</h3>
+<p><strong>Medallion Architecture = Bronze → Silver → Gold</strong></p>
+<h3 id="71-tai-sao-can-3-tang">7.1 Tại sao cần 3 tầng?</h3>
+<div class="codehilite"><pre><span></span><code><span class="n">Nếu</span><span class="w"> </span><span class="n">chỉ</span><span class="w"> </span><span class="n">có</span><span class="w"> </span><span class="mh">1</span><span class="w"> </span><span class="nl">tầng:</span>
+<span class="n">Raw</span><span class="w"> </span><span class="n">Parquet</span><span class="w"> </span><span class="err">→</span><span class="w"> </span><span class="n">Trực</span><span class="w"> </span><span class="n">tiếp</span><span class="w"> </span><span class="n">query</span><span class="w"> </span><span class="err">→</span><span class="w"> </span><span class="n">Dashboard</span>
+<span class="w">              </span><span class="err">❌</span><span class="w"> </span><span class="n">Vấn</span><span class="w"> </span><span class="err">đề</span><span class="o">:</span>
+<span class="w">              </span><span class="o">-</span><span class="w"> </span><span class="n">Dữ</span><span class="w"> </span><span class="n">liệu</span><span class="w"> </span><span class="n">thô</span><span class="p">,</span><span class="w"> </span><span class="n">nhiều</span><span class="w"> </span><span class="n">NULLs</span><span class="p">,</span><span class="w"> </span><span class="n">duplicates</span>
+<span class="w">              </span><span class="o">-</span><span class="w"> </span><span class="n">Query</span><span class="w"> </span><span class="n">chậm</span><span class="w"> </span><span class="p">(</span><span class="n">phải</span><span class="w"> </span><span class="n">filter</span><span class="w"> </span><span class="n">mỗi</span><span class="w"> </span><span class="n">lần</span><span class="p">)</span>
+<span class="w">              </span><span class="o">-</span><span class="w"> </span><span class="n">Không</span><span class="w"> </span><span class="n">có</span><span class="w"> </span><span class="n">business</span><span class="w"> </span><span class="kt">logic</span>
+
+<span class="n">Với</span><span class="w"> </span><span class="mh">3</span><span class="w"> </span><span class="nl">tầng:</span>
+<span class="n">Raw</span><span class="w"> </span><span class="err">→</span><span class="w"> </span><span class="n">Cleansed</span><span class="w"> </span><span class="err">→</span><span class="w"> </span><span class="n">Aggregated</span><span class="w"> </span><span class="err">→</span><span class="w"> </span><span class="n">Dashboard</span>
+<span class="w">      </span><span class="err">✅</span><span class="w"> </span><span class="n">Giải</span><span class="w"> </span><span class="nl">quyết:</span>
+<span class="w">      </span><span class="o">-</span><span class="w"> </span><span class="nl">Bronze:</span><span class="w"> </span><span class="n">Lưu</span><span class="w"> </span><span class="n">raw</span><span class="w"> </span><span class="n">data</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">metadata</span>
+<span class="w">      </span><span class="o">-</span><span class="w"> </span><span class="nl">Silver:</span><span class="w"> </span><span class="n">Data</span><span class="w"> </span><span class="err">đã</span><span class="w"> </span><span class="n">validated</span><span class="p">,</span><span class="w"> </span><span class="n">cleansed</span>
+<span class="w">      </span><span class="o">-</span><span class="w"> </span><span class="nl">Gold:</span><span class="w"> </span><span class="n">Business</span><span class="o">-</span><span class="n">ready</span><span class="w"> </span><span class="n">aggregations</span>
+</code></pre></div>
+
+<h3 id="72-chi-tiet-tung-tang">7.2 Chi tiết từng tầng</h3>
+<table>
+<thead>
+<tr>
+<th>Tầng</th>
+<th>Purpose</th>
+<th>Data Quality</th>
+<th>Usage</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Bronze</strong></td>
+<td>Lưu raw data nguyên bản</td>
+<td>Thô, có thể có issues</td>
+<td>Audit, reprocessing</td>
+</tr>
+<tr>
+<td><strong>Silver</strong></td>
+<td>Cleansed, validated, deduped</td>
+<td>Đã pass DQ checks</td>
+<td>Data analysis</td>
+</tr>
+<tr>
+<td><strong>Gold</strong></td>
+<td>Business aggregations</td>
+<td>Business-ready</td>
+<td>Dashboard, reporting</td>
+</tr>
+</tbody>
+</table>
+<h3 id="73-tai-sao-khong-bo-tang-nao">7.3 Tại sao không bỏ tầng nào?</h3>
+<p><strong>Bỏ Bronze?</strong>
+- Nếu raw data bị mất → không thể reprocess
+- Nếu cần audit trail → không có原始数据
+- Schema evolution cần原始 data để verify</p>
+<p><strong>Bỏ Silver?</strong>
+- Gold queries sẽ phải repeat cleansing logic
+- Nhiều consumers cần cleaned data (không chỉ aggregations)
+- DQ checks phải chạy trên cleaned data</p>
+<p><strong>Bỏ Gold?</strong>
+- Dashboard queries sẽ phải repeat aggregation
+- Performance sẽ chậm (query trên 74M rows mỗi lần)
+- Business logic sẽ phân tán trong dashboard code</p>
+<h3 id="74-benefits-cu-the-trong-du-an">7.4 Benefits cụ thể trong dự án</h3>
+<div class="codehilite"><pre><span></span><code><span class="n">Bronze</span><span class="w"> </span><span class="p">(</span><span class="mh">78</span><span class="n">M</span><span class="w"> </span><span class="n">rows</span><span class="p">)</span><span class="o">:</span>
+<span class="o">-</span><span class="w"> </span><span class="n">Lưu</span><span class="w"> </span><span class="n">toàn</span><span class="w"> </span><span class="n">bộ</span><span class="w"> </span><span class="n">raw</span><span class="w"> </span><span class="n">data</span><span class="w"> </span><span class="n">từ</span><span class="w"> </span><span class="n">NYC</span><span class="w"> </span><span class="n">TLC</span>
+<span class="o">-</span><span class="w"> </span><span class="nl">Metadata:</span><span class="w"> </span><span class="n">_source_file</span><span class="p">,</span><span class="w"> </span><span class="n">_ingested_at</span>
+<span class="o">-</span><span class="w"> </span><span class="n">Partition</span><span class="w"> </span><span class="n">by</span><span class="w"> </span><span class="n">month</span><span class="w"> </span><span class="n">cho</span><span class="w"> </span><span class="n">efficient</span><span class="w"> </span><span class="n">access</span>
+
+<span class="n">Silver</span><span class="w"> </span><span class="p">(</span><span class="mh">74</span><span class="n">M</span><span class="w"> </span><span class="n">rows</span><span class="p">)</span><span class="o">:</span>
+<span class="o">-</span><span class="w"> </span><span class="nl">Dedup:</span><span class="w"> </span><span class="mh">78</span><span class="n">M</span><span class="w"> </span><span class="err">→</span><span class="w"> </span><span class="mh">74</span><span class="n">M</span><span class="w"> </span><span class="p">(</span><span class="n">loại</span><span class="w"> </span><span class="n">bỏ</span><span class="w"> </span><span class="mh">4</span><span class="n">M</span><span class="w"> </span><span class="n">duplicates</span><span class="p">)</span>
+<span class="o">-</span><span class="w"> </span><span class="nl">Filter:</span><span class="w"> </span><span class="n">fare</span><span class="p">,</span><span class="w"> </span><span class="n">distance</span><span class="p">,</span><span class="w"> </span><span class="n">duration</span><span class="w"> </span><span class="n">hợp</span><span class="w"> </span><span class="n">lý</span>
+<span class="o">-</span><span class="w"> </span><span class="n">SHA</span><span class="o">-</span><span class="mh">256</span><span class="w"> </span><span class="n">surrogate</span><span class="w"> </span><span class="n">key</span><span class="w"> </span><span class="n">cho</span><span class="w"> </span><span class="n">joins</span>
+
+<span class="n">Gold</span><span class="w"> </span><span class="p">(</span><span class="mh">747</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mh">6</span><span class="p">,</span><span class="mh">328</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mh">168</span><span class="w"> </span><span class="n">rows</span><span class="p">)</span><span class="o">:</span>
+<span class="o">-</span><span class="w"> </span><span class="n">Pre</span><span class="o">-</span><span class="n">aggregated</span><span class="w"> </span><span class="n">cho</span><span class="w"> </span><span class="n">dashboard</span>
+<span class="o">-</span><span class="w"> </span><span class="n">Query</span><span class="w"> </span><span class="n">trên</span><span class="w"> </span><span class="nl">Gold:</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mh">1</span><span class="w"> </span><span class="n">giây</span>
+<span class="o">-</span><span class="w"> </span><span class="n">Query</span><span class="w"> </span><span class="n">trên</span><span class="w"> </span><span class="nl">Silver:</span><span class="w"> </span><span class="o">~</span><span class="mh">30</span><span class="w"> </span><span class="n">giây</span>
+<span class="o">-</span><span class="w"> </span><span class="n">Query</span><span class="w"> </span><span class="n">trên</span><span class="w"> </span><span class="nl">Bronze:</span><span class="w"> </span><span class="o">~</span><span class="mh">60</span><span class="w"> </span><span class="n">giây</span>
+</code></pre></div>
+
+<hr />
+<h2 id="8-fact-vs-dimension">8. Fact vs Dimension</h2>
+<h3 id="cau-hoi_7">Câu hỏi</h3>
+<blockquote>
+<p>"Fact và Dimension khác nhau thế nào? Fact đại diện cho việc gì?"</p>
+</blockquote>
+<h3 id="tra-loi_7">Trả lời</h3>
+<p><strong>Star Schema:</strong></p>
+<div class="codehilite"><pre><span></span><code>            dim_zones
+                │
+                │ pickup_zone_id
+                │
+fact_trips ──── dim_zones
+                │
+                │ dropoff_zone_id
+                │
+            dim_zones
+</code></pre></div>
+
+<h3 id="81-fact-table-fact_trips">8.1 Fact Table — <code>fact_trips</code></h3>
+<table>
+<thead>
+<tr>
+<th>Column</th>
+<th>Type</th>
+<th>Giải thích</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>trip_id</code></td>
+<td>STRING</td>
+<td>Surrogate key (SHA-256)</td>
+</tr>
+<tr>
+<td><code>vendor_id</code></td>
+<td>INT</td>
+<td>Manufacturer</td>
+</tr>
+<tr>
+<td><code>pickup_datetime</code></td>
+<td>TIMESTAMP</td>
+<td>When</td>
+</tr>
+<tr>
+<td><code>pickup_zone_id</code></td>
+<td>INT</td>
+<td>FK → Where (pickup)</td>
+</tr>
+<tr>
+<td><code>dropoff_zone_id</code></td>
+<td>INT</td>
+<td>FK → Where (dropoff)</td>
+</tr>
+<tr>
+<td><code>passenger_count</code></td>
+<td>INT</td>
+<td>How many</td>
+</tr>
+<tr>
+<td><code>trip_distance</code></td>
+<td>DOUBLE</td>
+<td>How far</td>
+</tr>
+<tr>
+<td><code>fare_amount</code></td>
+<td>DOUBLE</td>
+<td>How much (base)</td>
+</tr>
+<tr>
+<td><code>tip_amount</code></td>
+<td>DOUBLE</td>
+<td>How much (tip)</td>
+</tr>
+<tr>
+<td><code>total_amount</code></td>
+<td>DOUBLE</td>
+<td>How much (total)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Fact = Sự kiện (Event/Transaction)</strong>
+- Mỗi row = 1 chuyến taxi
+- Chứa measurements (số tiền, khoảng cách, thời gian)
+- Chứa foreign keys → dimensions
+- Thường lớn (millions/billions rows)
+- Thay đổi thường xuyên (mỗi ngày có trips mới)</p>
+<h3 id="82-dimension-table-dim_zones">8.2 Dimension Table — <code>dim_zones</code></h3>
+<table>
+<thead>
+<tr>
+<th>Column</th>
+<th>Type</th>
+<th>Giải thích</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>zone_id</code></td>
+<td>INT</td>
+<td>Primary key</td>
+</tr>
+<tr>
+<td><code>zone_name</code></td>
+<td>STRING</td>
+<td>Description</td>
+</tr>
+<tr>
+<td><code>borough</code></td>
+<td>STRING</td>
+<td>Category</td>
+</tr>
+<tr>
+<td><code>effective_from</code></td>
+<td>TIMESTAMP</td>
+<td>SCD metadata</td>
+</tr>
+<tr>
+<td><code>effective_to</code></td>
+<td>TIMESTAMP</td>
+<td>SCD metadata</td>
+</tr>
+<tr>
+<td><code>is_current</code></td>
+<td>BOOLEAN</td>
+<td>Current flag</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Dimension = Thực thể (Entity)</strong>
+- Mỗi row = 1 zone
+- Chứa descriptive attributes (tên, borough)
+- Thường nhỏ (hàng trăm/thousands rows)
+- Ít thay đổi</p>
+<h3 id="83-vi-du-phan-biet">8.3 Ví dụ phân biệt</h3>
+<div class="codehilite"><pre><span></span><code>FACT (fact_trips):
+<span class="k">-</span> 1 row = 1 chuyến taxi từ JFK Airport đến Manhattan lúc 8:30am, 3.2 miles, $15.50
+<span class="k">-</span> Measurement: distance, fare, duration
+<span class="k">-</span> References: pickup_zone=142, dropoff_zone=79
+
+DIMENSION (dim_zones):
+<span class="k">-</span> 1 row = JFK Airport (zone 142), thuộc Queens borough
+<span class="k">-</span> Description: tên, vị trí, borough
+</code></pre></div>
+
+<hr />
+<h2 id="9-visualization-business-questions">9. Visualization &amp; Business Questions</h2>
+<h3 id="cau-hoi_8">Câu hỏi</h3>
+<blockquote>
+<p>"Cái gì nên visualize thêm? Visualize hiện tại có phù hợp với dữ liệu và câu hỏi không?"</p>
+</blockquote>
+<h3 id="tra-loi_8">Trả lời</h3>
+<h3 id="91-visualize-hien-tai">9.1 Visualize hiện tại</h3>
+<table>
+<thead>
+<tr>
+<th>Question</th>
+<th>Chart</th>
+<th>Phù hợp?</th>
+<th>Đánh giá</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Q1: Xu hướng doanh thu</td>
+<td>Bar + Line (dual-axis)</td>
+<td>✅ Phù hợp</td>
+<td>Shows trend rõ ràng</td>
+</tr>
+<tr>
+<td>Q2: Doanh thu theo zone</td>
+<td>Bar + Scatter</td>
+<td>✅ Phù hợp</td>
+<td>Compares zones effectively</td>
+</tr>
+<tr>
+<td>Q3: Nhu cầu theo giờ</td>
+<td>Bar + Line</td>
+<td>✅ Phù hợp</td>
+<td>Shows peak hours</td>
+</tr>
+</tbody>
+</table>
+<h3 id="92-visualize-nen-them">9.2 Visualize nên thêm</h3>
+<table>
+<thead>
+<tr>
+<th>Question</th>
+<th>Chart type</th>
+<th>Lý do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Payment type distribution</strong></td>
+<td>Pie/Donut chart</td>
+<td>Biết tỷ lệ cash vs card</td>
+</tr>
+<tr>
+<td><strong>Trip duration heatmap</strong></td>
+<td>Calendar heatmap</td>
+<td>Xu hướng theo ngày trong tuần</td>
+</tr>
+<tr>
+<td><strong>Revenue by borough</strong></td>
+<td>Choropleth map</td>
+<td>Geographic distribution</td>
+</tr>
+<tr>
+<td><strong>Tip percentage trend</strong></td>
+<td>Line chart</td>
+<td>Xu hướng tip theo thời gian</td>
+</tr>
+<tr>
+<td><strong>Weekday vs Weekend comparison</strong></td>
+<td>Grouped bar</td>
+<td>So sánh patterns</td>
+</tr>
+<tr>
+<td><strong>Seasonal trend</strong></td>
+<td>Area chart</td>
+<td>Xu hướng theo mùa</td>
+</tr>
+</tbody>
+</table>
+<h3 id="93-anh-gia-overall">9.3 Đánh giá overall</h3>
+<p><strong>Phù hợp:</strong>
+- ✅ 3 câu hỏi đều trả lời được bằng data hiện có
+- ✅ Charts phù hợp với từng question type
+- ✅ KPI cards cho overview</p>
+<p><strong>Có thể cải thiện:</strong>
+- Thêm geographic visualization (map) cho Q2
+- Thêm comparison (weekday vs weekend) cho Q3
+- Thêm drill-down capability</p>
+<hr />
+<h2 id="10-airflow-orchestration">10. Airflow &amp; Orchestration</h2>
+<h3 id="cau-hoi_9">Câu hỏi</h3>
+<blockquote>
+<p>"Tại sao Airflow có operational overhead? Có orchestration nào khác không?"</p>
+</blockquote>
+<h3 id="tra-loi_9">Trả lời</h3>
+<h3 id="101-airflow-operational-overhead">10.1 Airflow Operational Overhead</h3>
+<table>
+<thead>
+<tr>
+<th>Vấn đề</th>
+<th>Chi tiết</th>
+<th>Impact</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Setup complexity</strong></td>
+<td>Cần PostgreSQL metadata DB, webserver, scheduler</td>
+<td>Nhiều services phải manage</td>
+</tr>
+<tr>
+<td><strong>Learning curve</strong></td>
+<td>Python DAG syntax, concepts (DagRun, TaskInstance)</td>
+<td>Time to onboard</td>
+</tr>
+<tr>
+<td><strong>Resource consumption</strong></td>
+<td>Metadata DB grows, scheduler heartbeat</td>
+<td>~3GB memory cho cả stack</td>
+</tr>
+<tr>
+<td><strong>Debugging</strong></td>
+<td>Logs分散 nhiều nơi, task retry logic</td>
+<td>Phức tạp hơn simple script</td>
+</tr>
+<tr>
+<td><strong>Versioning</strong></td>
+<td>DAG versioning, backfill scenarios</td>
+<td>Cần careful deployment</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Trong dự án:</strong>
+- Airflow stack: ~3GB memory (webserver + scheduler + postgres)
+- Setup: 3 Docker images custom
+- Learning: DAG syntax + SparkSubmitOperator configuration</p>
+<h3 id="102-alternatives">10.2 Alternatives</h3>
+<table>
+<thead>
+<tr>
+<th>Tool</th>
+<th>Advantage</th>
+<th>Disadvantage</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Dagster</strong></td>
+<td>Better developer experience, type-safe</td>
+<td>Smaller ecosystem, younger</td>
+</tr>
+<tr>
+<td><strong>Prefect</strong></td>
+<td>Python-native, dynamic workflows</td>
+<td>Less mature than Airflow</td>
+</tr>
+<tr>
+<td><strong>Mage</strong></td>
+<td>Simple setup, good for small teams</td>
+<td>Newer, less community support</td>
+</tr>
+<tr>
+<td><strong>dbt</strong></td>
+<td>Great for transformations, SQL-first</td>
+<td>Not for full pipelines</td>
+</tr>
+<tr>
+<td><strong>Luigi</strong></td>
+<td>Simple, lightweight</td>
+<td>Not for production</td>
+</tr>
+<tr>
+<td><strong>Argo Workflows</strong></td>
+<td>Kubernetes-native, declarative</td>
+<td>Requires K8s knowledge</td>
+</tr>
+<tr>
+<td><strong>n8n / Make</strong></td>
+<td>Visual, no-code</td>
+<td>Limited for complex data pipelines</td>
+</tr>
+</tbody>
+</table>
+<h3 id="103-tai-sao-van-chon-airflow">10.3 Tại sao vẫn chọn Airflow</h3>
+<div class="codehilite"><pre><span></span><code><span class="mf">1.</span><span class="w"> </span><span class="n">Ecosystem</span><span class="w"> </span><span class="n">lớn</span><span class="w"> </span><span class="n">nhất</span><span class="w"> </span><span class="err">—</span><span class="w"> </span><span class="n">nhiều</span><span class="w"> </span><span class="nb">int</span><span class="n">egrations</span><span class="w"> </span><span class="p">(</span><span class="n">Spark</span><span class="p">,</span><span class="w"> </span><span class="n">Docker</span><span class="p">,</span><span class="w"> </span><span class="n">S3</span><span class="p">,</span><span class="w"> </span><span class="n">etc</span><span class="mf">.</span><span class="p">)</span>
+<span class="mf">2.</span><span class="w"> </span><span class="n">Community</span><span class="w"> </span><span class="n">support</span><span class="w"> </span><span class="err">—</span><span class="w"> </span><span class="n">documentation</span><span class="p">,</span><span class="w"> </span><span class="n">tutorials</span><span class="p">,</span><span class="w"> </span><span class="n">examples</span>
+<span class="mf">3.</span><span class="n">成熟度</span><span class="w"> </span><span class="err">—</span><span class="w"> </span><span class="n">Production</span><span class="o">-</span><span class="n">proven</span><span class="w"> </span><span class="n">at</span><span class="w"> </span><span class="n">scale</span>
+<span class="mf">4.</span><span class="w"> </span><span class="n">SparkSubmitOperator</span><span class="w"> </span><span class="err">—</span><span class="w"> </span><span class="n">native</span><span class="w"> </span><span class="n">Spark</span><span class="w"> </span><span class="nb">int</span><span class="n">egration</span>
+<span class="mf">5.</span><span class="w"> </span><span class="n">Flexibility</span><span class="w"> </span><span class="err">—</span><span class="w"> </span><span class="n">PythonOperator</span><span class="w"> </span><span class="n">cho</span><span class="w"> </span><span class="n">custom</span><span class="w"> </span><span class="nb">log</span><span class="n">ic</span>
+<span class="mf">6.</span><span class="w"> </span><span class="n">Industry</span><span class="w"> </span><span class="n">standard</span><span class="w"> </span><span class="err">—</span><span class="w"> </span><span class="n">dễ</span><span class="w"> </span><span class="nb">exp</span><span class="n">lain</span><span class="w"> </span><span class="n">trong</span><span class="w"> </span><span class="nb">int</span><span class="n">erview</span>
+</code></pre></div>
+
+<hr />
+<h2 id="11-cicd-pipeline">11. CI/CD Pipeline</h2>
+<h3 id="cau-hoi_10">Câu hỏi</h3>
+<blockquote>
+<p>"CI/CD pipeline của em kiểm tra những gì?"</p>
+</blockquote>
+<h3 id="tra-loi_10">Trả lời</h3>
+<p><strong>File: <code>.github/workflows/ci.yml</code></strong></p>
+<div class="codehilite"><pre><span></span><code><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">CI Pipeline</span>
+<span class="nt">on</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">push</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">branches</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">main</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">develop</span><span class="p p-Indicator">]</span>
+<span class="w">  </span><span class="nt">pull_request</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">branches</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">main</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">develop</span><span class="p p-Indicator">]</span>
+
+<span class="nt">jobs</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">lint-and-format</span><span class="p">:</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Ruff lint (code style)</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Black format (code formatting)</span>
+
+<span class="w">  </span><span class="nt">unit-tests</span><span class="p">:</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">pytest tests/ (chạy unit tests)</span>
+
+<span class="w">  </span><span class="nt">docker-build</span><span class="p">:</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">docker compose config (validate YAML)</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">docker build spark, airflow, streamlit images</span>
+</code></pre></div>
+
+<h3 id="111-kiem-tra-chi-tiet">11.1 Kiểm tra chi tiết</h3>
+<table>
+<thead>
+<tr>
+<th>Stage</th>
+<th>Tool</th>
+<th>Kiểm tra</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Lint</strong></td>
+<td>Ruff</td>
+<td>Code style, unused imports, syntax errors</td>
+</tr>
+<tr>
+<td><strong>Format</strong></td>
+<td>Black</td>
+<td>Consistent formatting</td>
+</tr>
+<tr>
+<td><strong>Unit Test</strong></td>
+<td>pytest</td>
+<td>Logic correctness</td>
+</tr>
+<tr>
+<td><strong>Integration Test</strong></td>
+<td>pytest</td>
+<td>Project structure, configs</td>
+</tr>
+<tr>
+<td><strong>Docker Build</strong></td>
+<td>docker compose</td>
+<td>Image build thành công</td>
+</tr>
+</tbody>
+</table>
+<h3 id="112-test-coverage">11.2 Test coverage</h3>
+<div class="codehilite"><pre><span></span><code>tests/
+├── test_integration.py       # 10+ checks:
+│   ├── Required files exist
+│   ├── docker-compose.yml valid
+│   ├── No hardcoded secrets
+│   ├── ETL modules importable
+│   ├── DAG syntax valid
+│   ├── .env.example complete
+│   └── .gitignore covers .env
+│
+└── test_transform_trips.py   # 5+ checks:
+    ├── Surrogate key determinism
+    ├── Trip duration calculation
+    ├── Negative fare filtering
+    ├── Zero duration filtering
+    └── Output schema validation
+</code></pre></div>
+
+<hr />
+<h2 id="12-testing-data-quality">12. Testing &amp; Data Quality</h2>
+<h3 id="cau-hoi_11">Câu hỏi</h3>
+<blockquote>
+<p>"Testing cái gì? Sử dụng thư viện gì? Test dữ liệu thật hay test unit/integration cho CI/CD?"</p>
+</blockquote>
+<h3 id="tra-loi_11">Trả lời</h3>
+<h3 id="121-phan-loai-tests">12.1 Phân loại tests</h3>
+<table>
+<thead>
+<tr>
+<th>Level</th>
+<th>Scope</th>
+<th>Tool</th>
+<th>Chạy khi nào</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Unit Test</strong></td>
+<td>1 function/module</td>
+<td>pytest + PySpark</td>
+<td>Mỗi commit</td>
+</tr>
+<tr>
+<td><strong>Integration Test</strong></td>
+<td>Project structure, configs</td>
+<td>pytest</td>
+<td>Mỗi commit</td>
+</tr>
+<tr>
+<td><strong>DQ Check</strong></td>
+<td>Data quality (18 checks)</td>
+<td>PySpark + PostgreSQL</td>
+<td>Mỗi DAG run</td>
+</tr>
+<tr>
+<td><strong>Acceptance Test</strong></td>
+<td>Business requirements</td>
+<td>Manual</td>
+<td>Trước release</td>
+</tr>
+</tbody>
+</table>
+<h3 id="122-unit-tests-test_transform_tripspy">12.2 Unit Tests (test_transform_trips.py)</h3>
+<div class="codehilite"><pre><span></span><code><span class="c1"># Thư viện: pytest + pyspark (local mode)</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pyspark.sql</span><span class="w"> </span><span class="kn">import</span> <span class="n">SparkSession</span>
+
+<span class="nd">@pytest</span><span class="o">.</span><span class="n">fixture</span><span class="p">(</span><span class="n">scope</span><span class="o">=</span><span class="s2">&quot;session&quot;</span><span class="p">)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">spark</span><span class="p">():</span>
+    <span class="k">return</span> <span class="n">SparkSession</span><span class="o">.</span><span class="n">builder</span> \
+        <span class="o">.</span><span class="n">master</span><span class="p">(</span><span class="s2">&quot;local[2]&quot;</span><span class="p">)</span> \
+        <span class="o">.</span><span class="n">appName</span><span class="p">(</span><span class="s2">&quot;unit-tests&quot;</span><span class="p">)</span> \
+        <span class="o">.</span><span class="n">getOrCreate</span><span class="p">()</span>
+
+<span class="c1"># Test 1: Surrogate key determinism</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">test_surrogate_key_deterministic</span><span class="p">(</span><span class="n">spark</span><span class="p">):</span>
+    <span class="c1"># Cùng input → cùng output key</span>
+    <span class="k">assert</span> <span class="n">key1</span> <span class="o">==</span> <span class="n">key2</span>
+
+<span class="c1"># Test 2: SHA-256 length</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">test_surrogate_key_length</span><span class="p">(</span><span class="n">spark</span><span class="p">):</span>
+    <span class="k">assert</span> <span class="nb">len</span><span class="p">(</span><span class="n">key</span><span class="p">)</span> <span class="o">==</span> <span class="mi">64</span>  <span class="c1"># SHA-256 hex</span>
+
+<span class="c1"># Test 3: DQ filter</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">test_negative_fare_filtered</span><span class="p">(</span><span class="n">spark</span><span class="p">):</span>
+    <span class="k">assert</span> <span class="n">filtered_count</span> <span class="o">==</span> <span class="mi">4</span>  <span class="c1"># Only 1 negative fare excluded</span>
+</code></pre></div>
+
+<h3 id="123-integration-tests-test_integrationpy">12.3 Integration Tests (test_integration.py)</h3>
+<div class="codehilite"><pre><span></span><code><span class="c1"># Test 1: Project structure</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">test_required_files_exist</span><span class="p">():</span>
+    <span class="n">required</span> <span class="o">=</span> <span class="p">[</span><span class="s2">&quot;docker-compose.yml&quot;</span><span class="p">,</span> <span class="s2">&quot;dags/nyctlc_pipeline_dag.py&quot;</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span>
+    <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">required</span><span class="p">:</span>
+        <span class="k">assert</span> <span class="n">Path</span><span class="p">(</span><span class="n">f</span><span class="p">)</span><span class="o">.</span><span class="n">exists</span><span class="p">()</span>
+
+<span class="c1"># Test 2: docker-compose.yml valid</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">test_docker_compose_valid</span><span class="p">():</span>
+    <span class="n">result</span> <span class="o">=</span> <span class="n">subprocess</span><span class="o">.</span><span class="n">run</span><span class="p">([</span><span class="s2">&quot;docker&quot;</span><span class="p">,</span> <span class="s2">&quot;compose&quot;</span><span class="p">,</span> <span class="s2">&quot;config&quot;</span><span class="p">],</span> <span class="o">...</span><span class="p">)</span>
+    <span class="k">assert</span> <span class="n">result</span><span class="o">.</span><span class="n">returncode</span> <span class="o">==</span> <span class="mi">0</span>
+
+<span class="c1"># Test 3: No hardcoded secrets</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">test_no_hardcoded_secrets</span><span class="p">():</span>
+    <span class="c1"># Scan all .py files for passwords</span>
+    <span class="k">assert</span> <span class="s2">&quot;password123&quot;</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">all_code</span>
+</code></pre></div>
+
+<h3 id="124-data-quality-run_dq_checkspy">12.4 Data Quality (run_dq_checks.py)</h3>
+<div class="codehilite"><pre><span></span><code><span class="c1"># Thư viện: PySpark + psycopg2 (PostgreSQL)</span>
+<span class="n">checks</span> <span class="o">=</span> <span class="p">[</span>
+    <span class="p">{</span><span class="s2">&quot;name&quot;</span><span class="p">:</span> <span class="s2">&quot;fact_trips_not_null_trip_id&quot;</span><span class="p">,</span> <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;not_null&quot;</span><span class="p">,</span> <span class="s2">&quot;column&quot;</span><span class="p">:</span> <span class="s2">&quot;trip_id&quot;</span><span class="p">},</span>
+    <span class="p">{</span><span class="s2">&quot;name&quot;</span><span class="p">:</span> <span class="s2">&quot;fact_trips_uniqueness_trip_id&quot;</span><span class="p">,</span> <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;uniqueness&quot;</span><span class="p">,</span> <span class="s2">&quot;column&quot;</span><span class="p">:</span> <span class="s2">&quot;trip_id&quot;</span><span class="p">},</span>
+    <span class="p">{</span><span class="s2">&quot;name&quot;</span><span class="p">:</span> <span class="s2">&quot;fact_trips_row_count&quot;</span><span class="p">,</span> <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;row_count&quot;</span><span class="p">,</span> <span class="s2">&quot;min&quot;</span><span class="p">:</span> <span class="mi">1000000</span><span class="p">},</span>
+    <span class="p">{</span><span class="s2">&quot;name&quot;</span><span class="p">:</span> <span class="s2">&quot;fact_trips_range_fare&quot;</span><span class="p">,</span> <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;range&quot;</span><span class="p">,</span> <span class="s2">&quot;column&quot;</span><span class="p">:</span> <span class="s2">&quot;fare_amount&quot;</span><span class="p">,</span> <span class="s2">&quot;min&quot;</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span> <span class="s2">&quot;max&quot;</span><span class="p">:</span> <span class="mi">1000</span><span class="p">},</span>
+<span class="p">]</span>
+<span class="c1"># Results → PostgreSQL: ops.dq_check_result</span>
+</code></pre></div>
+
+<h3 id="125-tong-ket">12.5 Tổng kết</h3>
+<div class="codehilite"><pre><span></span><code><span class="nv">CI</span><span class="o">/</span><span class="nv">CD</span><span class="w"> </span><span class="nv">Pipeline</span>:
+├──<span class="w"> </span><span class="nv">Push</span><span class="w"> </span><span class="nv">code</span><span class="w"> </span>→<span class="w"> </span><span class="nv">GitHub</span>
+├──<span class="w"> </span><span class="nv">GitHub</span><span class="w"> </span><span class="nv">Actions</span><span class="w"> </span><span class="nv">triggers</span>:
+│<span class="w">   </span>├──<span class="w"> </span><span class="nv">Lint</span><span class="w"> </span><span class="ss">(</span><span class="nv">Ruff</span><span class="ss">)</span>
+│<span class="w">   </span>├──<span class="w"> </span><span class="nv">Format</span><span class="w"> </span><span class="nv">check</span><span class="w"> </span><span class="ss">(</span><span class="nv">Black</span><span class="ss">)</span>
+│<span class="w">   </span>├──<span class="w"> </span><span class="nv">Unit</span><span class="w"> </span><span class="nv">tests</span><span class="w"> </span><span class="ss">(</span><span class="nv">pytest</span><span class="ss">)</span>
+│<span class="w">   </span>├──<span class="w"> </span><span class="nv">Integration</span><span class="w"> </span><span class="nv">tests</span><span class="w"> </span><span class="ss">(</span><span class="nv">pytest</span><span class="ss">)</span>
+│<span class="w">   </span>└──<span class="w"> </span><span class="nv">Docker</span><span class="w"> </span><span class="nv">build</span>
+└──<span class="w"> </span><span class="nv">All</span><span class="w"> </span><span class="nv">pass</span><span class="w"> </span>→<span class="w"> </span><span class="nv">Deploy</span><span class="w"> </span><span class="nv">to</span><span class="w"> </span><span class="nv">main</span>
+
+<span class="nv">Production</span><span class="w"> </span><span class="nv">Pipeline</span>:
+├──<span class="w"> </span><span class="nv">Airflow</span><span class="w"> </span><span class="nv">trigger</span>
+├──<span class="w"> </span><span class="nv">Spark</span><span class="w"> </span><span class="nv">ETL</span><span class="w"> </span><span class="nv">jobs</span>
+├──<span class="w"> </span><span class="nv">DQ</span><span class="w"> </span><span class="nv">checks</span><span class="w"> </span>→<span class="w"> </span><span class="nv">PostgreSQL</span>
+├──<span class="w"> </span><span class="nv">Dashboard</span><span class="w"> </span><span class="nv">reads</span><span class="w"> </span><span class="nv">Gold</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nv">DQ</span>
+└──<span class="w"> </span><span class="nv">Alert</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="nv">DQ</span><span class="w"> </span><span class="nv">fails</span>
+</code></pre></div>
+
+<hr />
+<h2 id="13-cau-hoi-lien-quan-du-an">13. Câu Hỏi Liên Quan Dự Án</h2>
+<h3 id="131-spark-configuration">13.1 Spark Configuration</h3>
+<blockquote>
+<p>"Spark session configure thế nào trong dự án?"</p>
+</blockquote>
+<div class="codehilite"><pre><span></span><code><span class="c1"># jobs/shared/spark_session.py</span>
+<span class="n">spark</span> <span class="o">=</span> <span class="n">SparkSession</span><span class="o">.</span><span class="n">builder</span> \
+    <span class="o">.</span><span class="n">appName</span><span class="p">(</span><span class="s2">&quot;nexlab-pipeline&quot;</span><span class="p">)</span> \
+    <span class="o">.</span><span class="n">config</span><span class="p">(</span><span class="s2">&quot;spark.sql.catalog.lakehouse&quot;</span><span class="p">,</span> <span class="s2">&quot;org.apache.iceberg.spark.SparkCatalog&quot;</span><span class="p">)</span> \
+    <span class="o">.</span><span class="n">config</span><span class="p">(</span><span class="s2">&quot;spark.sql.catalog.lakehouse.type&quot;</span><span class="p">,</span> <span class="s2">&quot;REST&quot;</span><span class="p">)</span> \
+    <span class="o">.</span><span class="n">config</span><span class="p">(</span><span class="s2">&quot;spark.sql.catalog.lakehouse.uri&quot;</span><span class="p">,</span> <span class="s2">&quot;http://iceberg-rest:8181&quot;</span><span class="p">)</span> \
+    <span class="o">.</span><span class="n">config</span><span class="p">(</span><span class="s2">&quot;spark.sql.catalog.lakehouse.io-impl&quot;</span><span class="p">,</span> <span class="s2">&quot;org.apache.iceberg.aws.s3.S3FileIO&quot;</span><span class="p">)</span> \
+    <span class="o">.</span><span class="n">config</span><span class="p">(</span><span class="s2">&quot;spark.sql.catalog.lakehouse.s3.endpoint&quot;</span><span class="p">,</span> <span class="s2">&quot;http://minio:9000&quot;</span><span class="p">)</span> \
+    <span class="o">.</span><span class="n">config</span><span class="p">(</span><span class="s2">&quot;spark.sql.sources.partitionOverwriteMode&quot;</span><span class="p">,</span> <span class="s2">&quot;dynamic&quot;</span><span class="p">)</span> \
+    <span class="o">.</span><span class="n">getOrCreate</span><span class="p">()</span>
+</code></pre></div>
+
+<h3 id="132-minio-setup">13.2 MinIO Setup</h3>
+<blockquote>
+<p>"MinIO configure thế nào? Tại sao dùng MinIO thay vì S3 thật?"</p>
+</blockquote>
+<div class="codehilite"><pre><span></span><code><span class="c1"># docker-compose.yml</span>
+<span class="nt">minio</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">minio/minio:RELEASE.2025-09-07</span>
+<span class="w">  </span><span class="nt">command</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">server /data --console-address &quot;:9001&quot;</span>
+<span class="w">  </span><span class="nt">environment</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">MINIO_ROOT_USER</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">minioadmin</span>
+<span class="w">    </span><span class="nt">MINIO_ROOT_PASSWORD</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">minioadmin123</span>
+
+<span class="nt">mc</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">minio/mc:2025-08-13</span>
+<span class="w">  </span><span class="nt">depends_on</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">minio</span><span class="p p-Indicator">]</span>
+<span class="w">  </span><span class="nt">entrypoint</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">&gt;</span>
+<span class="w">    </span><span class="no">/bin/sh -c &quot;</span>
+<span class="w">    </span><span class="no">mc alias set local http://minio:9000 minioadmin minioadmin123;</span>
+<span class="w">    </span><span class="no">mc mb local/nexlab-lakehouse;</span>
+<span class="w">    </span><span class="no">&quot;</span>
+</code></pre></div>
+
+<p><strong>Tại sao MinIO:</strong>
+- <strong>Free &amp; open-source</strong> — không cần AWS account
+- <strong>S3-compatible</strong> — code viết cho MinIO chạy được trên S3 thật
+- <strong>Local development</strong> — không cần internet
+- <strong>Demo purposes</strong> — dễ show trong interview</p>
+<h3 id="133-postgresql-metadata">13.3 PostgreSQL Metadata</h3>
+<blockquote>
+<p>"PostgreSQL dùng để làm gì? Schema nào?"</p>
+</blockquote>
+<div class="codehilite"><pre><span></span><code><span class="c1">-- docker/postgres/init/00_init.sql</span>
+<span class="k">CREATE</span><span class="w"> </span><span class="k">SCHEMA</span><span class="w"> </span><span class="k">IF</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">EXISTS</span><span class="w"> </span><span class="n">ops</span><span class="p">;</span>
+
+<span class="c1">-- ETL status tracking</span>
+<span class="k">CREATE</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">ops</span><span class="p">.</span><span class="n">flag_job_etl</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="n">job_name</span><span class="w"> </span><span class="nb">VARCHAR</span><span class="p">(</span><span class="mi">100</span><span class="p">),</span>
+<span class="w">    </span><span class="n">layer</span><span class="w"> </span><span class="nb">VARCHAR</span><span class="p">(</span><span class="mi">20</span><span class="p">),</span><span class="w">        </span><span class="c1">-- bronze, silver, gold</span>
+<span class="w">    </span><span class="n">cob_dt</span><span class="w"> </span><span class="nb">DATE</span><span class="p">,</span>
+<span class="w">    </span><span class="n">status</span><span class="w"> </span><span class="nb">VARCHAR</span><span class="p">(</span><span class="mi">1</span><span class="p">),</span><span class="w">        </span><span class="c1">-- R=Running, S=Success, F=Failed</span>
+<span class="w">    </span><span class="n">started_at</span><span class="w"> </span><span class="k">TIMESTAMP</span><span class="p">,</span>
+<span class="w">    </span><span class="n">finished_at</span><span class="w"> </span><span class="k">TIMESTAMP</span>
+<span class="p">);</span>
+
+<span class="c1">-- Data quality results</span>
+<span class="k">CREATE</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">ops</span><span class="p">.</span><span class="n">dq_check_result</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="n">check_name</span><span class="w"> </span><span class="nb">VARCHAR</span><span class="p">(</span><span class="mi">100</span><span class="p">),</span>
+<span class="w">    </span><span class="n">check_type</span><span class="w"> </span><span class="nb">VARCHAR</span><span class="p">(</span><span class="mi">50</span><span class="p">),</span><span class="w">   </span><span class="c1">-- not_null, uniqueness, row_count, range</span>
+<span class="w">    </span><span class="n">status</span><span class="w"> </span><span class="nb">VARCHAR</span><span class="p">(</span><span class="mi">10</span><span class="p">),</span><span class="w">       </span><span class="c1">-- PASS, FAIL, WARN</span>
+<span class="w">    </span><span class="n">expected_value</span><span class="w"> </span><span class="nb">TEXT</span><span class="p">,</span>
+<span class="w">    </span><span class="n">actual_value</span><span class="w"> </span><span class="nb">TEXT</span><span class="p">,</span>
+<span class="w">    </span><span class="n">created_at</span><span class="w"> </span><span class="k">TIMESTAMP</span>
+<span class="p">);</span>
+
+<span class="c1">-- Pipeline audit log</span>
+<span class="k">CREATE</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">ops</span><span class="p">.</span><span class="n">pipeline_runs</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="n">dag_id</span><span class="w"> </span><span class="nb">VARCHAR</span><span class="p">(</span><span class="mi">100</span><span class="p">),</span>
+<span class="w">    </span><span class="n">run_id</span><span class="w"> </span><span class="nb">VARCHAR</span><span class="p">(</span><span class="mi">100</span><span class="p">),</span>
+<span class="w">    </span><span class="n">status</span><span class="w"> </span><span class="nb">VARCHAR</span><span class="p">(</span><span class="mi">20</span><span class="p">),</span>
+<span class="w">    </span><span class="n">started_at</span><span class="w"> </span><span class="k">TIMESTAMP</span><span class="p">,</span>
+<span class="w">    </span><span class="n">finished_at</span><span class="w"> </span><span class="k">TIMESTAMP</span>
+<span class="p">);</span>
+</code></pre></div>
+
+<h3 id="134-trino-query">13.4 Trino Query</h3>
+<blockquote>
+<p>"Trino query Gold layer thế nào? Tại sao dùng Trino?"</p>
+</blockquote>
+<div class="codehilite"><pre><span></span><code><span class="c1">-- Query qua Trino (port 8088)</span>
+<span class="c1">-- Catalog: lakehouse</span>
+<span class="c1">-- Schema: gold</span>
+
+<span class="k">SELECT</span>
+<span class="w">    </span><span class="n">trip_date</span><span class="p">,</span>
+<span class="w">    </span><span class="k">SUM</span><span class="p">(</span><span class="n">total_amount</span><span class="p">)</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="n">daily_revenue</span><span class="p">,</span>
+<span class="w">    </span><span class="k">COUNT</span><span class="p">(</span><span class="o">*</span><span class="p">)</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="n">total_trips</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">lakehouse</span><span class="p">.</span><span class="n">gold</span><span class="p">.</span><span class="n">mart_daily_revenue</span>
+<span class="k">GROUP</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">trip_date</span>
+<span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">trip_date</span><span class="p">;</span>
+</code></pre></div>
+
+<p><strong>Tại sao Trino:</strong>
+- <strong>MPP query engine</strong> — query nhanh trên large dataset
+- <strong>Iceberg native</strong> — đọc trực tiếp Iceberg tables
+- <strong>ANSI SQL</strong> — query dễ hơn PySpark
+- <strong>No data movement</strong> — query trên data ở MinIO, không cần copy</p>
+<h3 id="135-dashboard-connection">13.5 Dashboard Connection</h3>
+<blockquote>
+<p>"Dashboard kết nối với Trino thế nào? Có performance issue không?"</p>
+</blockquote>
+<div class="codehilite"><pre><span></span><code><span class="c1"># dashboard/app.py</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">trino</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">query_trino</span><span class="p">(</span><span class="n">sql</span><span class="p">):</span>
+    <span class="n">conn</span> <span class="o">=</span> <span class="n">trino</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span>
+        <span class="n">host</span><span class="o">=</span><span class="s2">&quot;trino&quot;</span><span class="p">,</span>
+        <span class="n">port</span><span class="o">=</span><span class="mi">8080</span><span class="p">,</span>
+        <span class="n">catalog</span><span class="o">=</span><span class="s2">&quot;lakehouse&quot;</span><span class="p">,</span>
+        <span class="n">schema</span><span class="o">=</span><span class="s2">&quot;gold&quot;</span>
+    <span class="p">)</span>
+    <span class="k">return</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_sql</span><span class="p">(</span><span class="n">sql</span><span class="p">,</span> <span class="n">conn</span><span class="p">)</span>
+
+<span class="c1"># Query Gold layer (pre-aggregated)</span>
+<span class="c1"># 747 rows → query &lt; 1 giây</span>
+<span class="c1"># Nếu query Silver (74M rows) → ~30 giây</span>
+<span class="c1"># Nếu query Bronze (78M rows) → ~60 giây</span>
+</code></pre></div>
+
+<hr />
+<h2 id="14-apache-iceberg-table-format-cho-data-lake">14. Apache Iceberg — Table Format cho Data Lake</h2>
+<h3 id="cau-hoi_12">Câu hỏi</h3>
+<blockquote>
+<p>"Apache Iceberg là gì? Tại sao dùng Iceberg thay vì Hive table format hay Delta Lake?"</p>
+</blockquote>
+<h3 id="tra-loi_12">Trả lời</h3>
+<p><strong>Apache Iceberg là open-source table format — định nghĩa cách data được tổ chức, versioned, và truy cập trên object storage (S3/MinIO).</strong></p>
+<p>Iceberg KHÔNG phải database hay query engine — nó là "tờ giấy ghi cách data được sắp xếp".</p>
+<div class="codehilite"><pre><span></span><code>┌──────────────────────────────────────────────────────┐
+│                    APPLICATION LAYER                  │
+│              Spark / Trino / Flink                     │
+├──────────────────────────────────────────────────────┤
+│                  TABLE FORMAT LAYER                    │
+│              ★ Apache Iceberg ★                       │
+│  (schema, partitioning, snapshots, metadata)          │
+├──────────────────────────────────────────────────────┤
+│                 STORAGE LAYER                         │
+│            MinIO (S3-compatible)                      │
+└──────────────────────────────────────────────────────┘
+</code></pre></div>
+
+<h3 id="141-iceberg-cung-cap-gi">14.1 Iceberg cung cấp gì?</h3>
+<table>
+<thead>
+<tr>
+<th>Feature</th>
+<th>Giải thích</th>
+<th>Benefit</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Schema Evolution</strong></td>
+<td>Thêm/xóa/rename cột không cần rewrite data</td>
+<td>Không downtime</td>
+</tr>
+<tr>
+<td><strong>Partition Evolution</strong></td>
+<td>Thay đổi partition strategy trên data cũ</td>
+<td>Không cần re-partition</td>
+</tr>
+<tr>
+<td><strong>Snapshot Isolation</strong></td>
+<td>Mỗi write tạo snapshot mới</td>
+<td>Consistent reads, time travel</td>
+</tr>
+<tr>
+<td><strong>Hidden Partitioning</strong></td>
+<td>User query theo <code>trip_date</code>, Iceberg tự partition</td>
+<td>Không cần biết partition logic</td>
+</tr>
+<tr>
+<td><strong>ACID Transactions</strong></td>
+<td>原子性 trên object storage</td>
+<td>Không partial writes</td>
+</tr>
+<tr>
+<td><strong>Time Travel</strong></td>
+<td>Query data tại version trước</td>
+<td>Debug, audit, rollback</td>
+</tr>
+<tr>
+<td><strong>Schema Validation</strong></td>
+<td>Bắt buộc đúng schema khi write</td>
+<td>Không corrupt data</td>
+</tr>
+</tbody>
+</table>
+<h3 id="142-iceberg-metadata-architecture">14.2 Iceberg Metadata Architecture</h3>
+<div class="codehilite"><pre><span></span><code>Metadata Layer (truy vấn trước khi đọc data):
+
+┌─────────────────────────┐
+│   Current Snapshot      │  ← &quot;Đọc version nào?&quot;
+│   (pointer)             │
+└──────────┬──────────────┘
+           │
+┌──────────▼──────────────┐
+│   Snapshot List         │  ← &quot;Có bao nhiêu version?&quot;
+│   (history)             │
+└──────────┬──────────────┘
+           │
+┌──────────▼──────────────┐
+│   Manifest List         │  ← &quot;Data files nào thuộc snapshot này?&quot;
+│   (file listing)        │
+└──────────┬──────────────┘
+           │
+┌──────────▼──────────────┐
+│   Manifest Files        │  ← &quot;File nào chứa partition nào? Column stats?&quot;
+│   (partition + stats)   │
+└──────────┬──────────────┘
+           │
+┌──────────▼──────────────┐
+│   Data Files            │  ← Actual Parquet data
+│   (Parquet on MinIO)    │
+└─────────────────────────┘
+</code></pre></div>
+
+<p><strong>Khi query:</strong> Spark/Trino đọc metadata trước → dùng column stats để skip files không match → chỉ đọc data cần thiết.</p>
+<h3 id="143-iceberg-trong-du-an">14.3 Iceberg trong dự án</h3>
+<div class="codehilite"><pre><span></span><code><span class="c1"># DDL: Tạo Iceberg table</span>
+<span class="n">CREATE</span> <span class="n">TABLE</span> <span class="n">lakehouse</span><span class="o">.</span><span class="n">bronze</span><span class="o">.</span><span class="n">yellow_trips</span> <span class="p">(</span>
+    <span class="n">vendor_id</span> <span class="n">INT</span><span class="p">,</span>
+    <span class="n">pickup_datetime</span> <span class="n">TIMESTAMP</span><span class="p">,</span>
+    <span class="o">...</span>
+<span class="p">)</span> <span class="n">USING</span> <span class="n">iceberg</span>
+<span class="n">PARTITIONED</span> <span class="n">BY</span> <span class="p">(</span><span class="n">MONTH</span><span class="p">(</span><span class="n">cob_dt</span><span class="p">))</span>
+<span class="n">TBLPROPERTIES</span> <span class="p">(</span><span class="s1">&#39;write.target-file-size-bytes&#39;</span> <span class="o">=</span> <span class="s1">&#39;268435456&#39;</span><span class="p">);</span>
+
+<span class="c1"># Write: Spark ghi data + Iceberg tự update metadata</span>
+<span class="n">df</span><span class="o">.</span><span class="n">write</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="s2">&quot;iceberg&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">mode</span><span class="p">(</span><span class="s2">&quot;append&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">saveAsTable</span><span class="p">(</span><span class="s2">&quot;bronze.yellow_trips&quot;</span><span class="p">)</span>
+
+<span class="c1"># Query: Spark đọc metadata trước, chỉ load partitions cần</span>
+<span class="n">SELECT</span> <span class="o">*</span> <span class="n">FROM</span> <span class="n">lakehouse</span><span class="o">.</span><span class="n">silver</span><span class="o">.</span><span class="n">fact_trips</span> <span class="n">WHERE</span> <span class="n">cob_dt</span> <span class="o">=</span> <span class="s1">&#39;2023-06-01&#39;</span><span class="p">;</span>
+</code></pre></div>
+
+<h3 id="144-so-sanh-iceberg-vs-delta-lake-vs-hive">14.4 So sánh Iceberg vs Delta Lake vs Hive</h3>
+<table>
+<thead>
+<tr>
+<th>Feature</th>
+<th>Iceberg</th>
+<th>Delta Lake</th>
+<th>Hive</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Partition Evolution</strong></td>
+<td>✅</td>
+<td>❌</td>
+<td>❌</td>
+</tr>
+<tr>
+<td><strong>Hidden Partitioning</strong></td>
+<td>✅</td>
+<td>❌</td>
+<td>❌</td>
+</tr>
+<tr>
+<td><strong>Schema Evolution</strong></td>
+<td>✅ Full</td>
+<td>✅ Basic</td>
+<td>❌</td>
+</tr>
+<tr>
+<td><strong>Time Travel</strong></td>
+<td>✅</td>
+<td>✅</td>
+<td>❌</td>
+</tr>
+<tr>
+<td><strong>ACID</strong></td>
+<td>✅</td>
+<td>✅</td>
+<td>❌</td>
+</tr>
+<tr>
+<td><strong>Query Engine</strong></td>
+<td>Spark, Trino, Flink, Dremio</td>
+<td>Spark mainly</td>
+<td>Spark, Hive, Trino</td>
+</tr>
+<tr>
+<td><strong>Metadata</strong></td>
+<td>REST Catalog / Hadoop</td>
+<td>Transaction log</td>
+<td>Metastore DB</td>
+</tr>
+<tr>
+<td><strong>Open Standard</strong></td>
+<td>✅ Apache</td>
+<td>❌ Databricks</td>
+<td>✅ Apache</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Tại sao chọn Iceberg cho dự án:</strong>
+- <strong>Multi-engine support</strong> — Spark để ETL, Trino để query
+- <strong>REST Catalog</strong> — metadata managed centrally, không cần Hadoop metastore
+- <strong>Open source</strong> — không lock-in vào vendor nào</p>
+<hr />
+<h2 id="15-iceberg-rest-catalog">15. Iceberg REST Catalog</h2>
+<h3 id="cau-hoi_13">Câu hỏi</h3>
+<blockquote>
+<p>"Iceberg REST Catalog là gì? Tại sao cần catalog? Nó khác gì Hive Metastore?"</p>
+</blockquote>
+<h3 id="tra-loi_13">Trả lời</h3>
+<p><strong>Catalog = "Thư mục index" — nói cho Spark/Trino biết table nào ở đâu, schema是什么, partitions是什么.</strong></p>
+<div class="codehilite"><pre><span></span><code>┌──────────────┐     ┌──────────────────┐     ┌──────────────┐
+│    Spark     │────▶│  REST Catalog    │────▶│   MinIO      │
+│   (ETL)      │     │  (iceberg-rest)  │     │  (data)      │
+└──────────────┘     └──────────────────┘     └──────────────┘
+                           │
+                     ┌─────▼─────┐
+                     │  SQLite   │  ← Metadata store (table locations, schemas)
+                     └───────────┘
+</code></pre></div>
+
+<h3 id="151-rest-catalog-hoat-ong-the-nao">15.1 REST Catalog hoạt động thế nào?</h3>
+<div class="codehilite"><pre><span></span><code><span class="mf">1.</span><span class="w"> </span><span class="nl">Spark</span><span class="p">:</span><span class="w"> </span><span class="ss">&quot;SELECT * FROM lakehouse.silver.fact_trips&quot;</span>
+<span class="w">        </span><span class="err">↓</span>
+<span class="mf">2.</span><span class="w"> </span><span class="n">REST</span><span class="w"> </span><span class="k">Catalog</span><span class="w"> </span><span class="nl">API</span><span class="p">:</span><span class="w"> </span><span class="k">GET</span><span class="w"> </span><span class="o">/</span><span class="n">v1</span><span class="o">/</span><span class="n">namespaces</span><span class="o">/</span><span class="n">silver</span><span class="o">/</span><span class="n">tables</span><span class="o">/</span><span class="n">fact_trips</span>
+<span class="w">        </span><span class="err">↓</span>
+<span class="mf">3.</span><span class="w"> </span><span class="k">Catalog</span><span class="w"> </span><span class="n">trả</span><span class="w"> </span><span class="nl">về</span><span class="p">:</span><span class="w"> </span><span class="nc">table</span><span class="w"> </span><span class="n">location</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ss">&quot;s3a://nexlab-lakehouse/silver/fact_trips/&quot;</span>
+<span class="w">                    </span><span class="k">schema</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">[</span><span class="n">trip_id STRING, vendor_id INT, ...</span><span class="o">]</span>
+<span class="w">                    </span><span class="k">partition</span><span class="w"> </span><span class="n">spec</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">[</span><span class="n">cob_dt</span><span class="o">]</span>
+<span class="w">        </span><span class="err">↓</span>
+<span class="mf">4.</span><span class="w"> </span><span class="nl">Spark</span><span class="p">:</span><span class="w"> </span><span class="n">đọc</span><span class="w"> </span><span class="n">Parquet</span><span class="w"> </span><span class="n">files</span><span class="w"> </span><span class="n">từ</span><span class="w"> </span><span class="n">MinIO</span><span class="w"> </span><span class="n">dùng</span><span class="w"> </span><span class="n">location</span><span class="w"> </span><span class="n">info</span>
+<span class="w">        </span><span class="err">↓</span>
+<span class="mf">5.</span><span class="w"> </span><span class="n">Query</span><span class="w"> </span><span class="k">result</span><span class="w"> </span><span class="n">returned</span>
+</code></pre></div>
+
+<h3 id="152-tai-sao-rest-catalog-thay-vi-hive-metastore">15.2 Tại sao REST Catalog thay vì Hive Metastore?</h3>
+<table>
+<thead>
+<tr>
+<th>Feature</th>
+<th>REST Catalog</th>
+<th>Hive Metastore</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Deployment</strong></td>
+<td>Single Docker container</td>
+<td>Complex (MySQL + Metastore service)</td>
+</tr>
+<tr>
+<td><strong>Protocol</strong></td>
+<td>HTTP/REST (standard)</td>
+<td>Thrift (legacy)</td>
+</tr>
+<tr>
+<td><strong>Backend</strong></td>
+<td>SQLite / PostgreSQL / DynamoDB</td>
+<td>MySQL / PostgreSQL</td>
+</tr>
+<tr>
+<td><strong>Multi-engine</strong></td>
+<td>✅ Bất kỳ engine nào gọi REST API</td>
+<td>⚠️ Cần Thrift client</td>
+</tr>
+<tr>
+<td><strong>Dependencies</strong></td>
+<td>Minimal</td>
+<td>Hadoop ecosystem</td>
+</tr>
+<tr>
+<td><strong>Config trong dự án</strong></td>
+<td>1 service, 384MB RAM</td>
+<td>Would need MySQL + Metastore</td>
+</tr>
+</tbody>
+</table>
+<h3 id="153-trong-du-an-configuration">15.3 Trong dự án — Configuration</h3>
+<div class="codehilite"><pre><span></span><code><span class="c1"># docker-compose.yml</span>
+<span class="nt">iceberg-rest</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">tabulario/iceberg-rest:1.6.0</span>
+<span class="w">  </span><span class="nt">environment</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">CATALOG_WAREHOUSE</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">s3://nexlab-lakehouse</span>
+<span class="w">    </span><span class="nt">CATALOG_IO_IMPL</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">org.apache.iceberg.aws.s3.S3FileIO</span>
+<span class="w">    </span><span class="nt">CATALOG_S3_ENDPOINT</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">http://minio:9000</span>
+<span class="w">    </span><span class="nt">CATALOG_S3_ACCESS_KEY_ID</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">minioadmin</span>
+<span class="w">    </span><span class="nt">CATALOG_S3_SECRET_ACCESS_KEY</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">minioadmin123</span>
+<span class="w">  </span><span class="nt">ports</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">&quot;8181:8181&quot;</span><span class="p p-Indicator">]</span>
+</code></pre></div>
+
+<div class="codehilite"><pre><span></span><code><span class="c1"># Spark config kết nối REST Catalog</span>
+<span class="o">.</span><span class="n">config</span><span class="p">(</span><span class="s2">&quot;spark.sql.catalog.lakehouse&quot;</span><span class="p">,</span> <span class="s2">&quot;org.apache.iceberg.spark.SparkCatalog&quot;</span><span class="p">)</span>
+<span class="o">.</span><span class="n">config</span><span class="p">(</span><span class="s2">&quot;spark.sql.catalog.lakehouse.type&quot;</span><span class="p">,</span> <span class="s2">&quot;REST&quot;</span><span class="p">)</span>
+<span class="o">.</span><span class="n">config</span><span class="p">(</span><span class="s2">&quot;spark.sql.catalog.lakehouse.uri&quot;</span><span class="p">,</span> <span class="s2">&quot;http://iceberg-rest:8181&quot;</span><span class="p">)</span>
+</code></pre></div>
+
+<div class="codehilite"><pre><span></span><code><span class="c1"># Trino config (lakehouse.properties)</span>
+<span class="na">connector.name</span><span class="o">=</span><span class="s">iceberg</span>
+<span class="na">iceberg.catalog.type</span><span class="o">=</span><span class="s">rest</span>
+<span class="na">iceberg.rest.uri</span><span class="o">=</span><span class="s">http://iceberg-rest:8181</span>
+</code></pre></div>
+
+<p>→ <strong>Cả Spark và Trino đều dùng chung 1 REST Catalog → consistent view của data.</strong></p>
+<hr />
+<h2 id="16-minio-object-storage-s3-compatible">16. MinIO — Object Storage (S3-compatible)</h2>
+<h3 id="cau-hoi_14">Câu hỏi</h3>
+<blockquote>
+<p>"MinIO là gì? Tại sao dùng MinIO thay vì S3 thật hay HDFS? Cách upload và query data từ MinIO?"</p>
+</blockquote>
+<h3 id="tra-loi_14">Trả lời</h3>
+<p><strong>MinIO = Open-source object storage, S3 API compatible — chạy locally, behaves giống AWS S3.</strong></p>
+<h3 id="161-minio-concepts">16.1 MinIO concepts</h3>
+<div class="codehilite"><pre><span></span><code>AWS S3 Concept          MinIO Equivalent
+─────────────────       ─────────────────
+Bucket                  Bucket (nexlab-lakehouse)
+Object                  Object (Parquet files)
+Prefix/Folder           Prefix (raw/, bronze/, silver/)
+Region                  Local filesystem (/data)
+</code></pre></div>
+
+<p><strong>Trong dự án:</strong></p>
+<div class="codehilite"><pre><span></span><code><span class="n">s3</span><span class="p">:</span><span class="o">//</span><span class="n">nexlab</span><span class="o">-</span><span class="n">lakehouse</span><span class="o">/</span><span class="w">          </span><span class="err">←</span><span class="w"> </span><span class="n">Bucket</span>
+<span class="err">├──</span><span class="w"> </span><span class="n">raw</span><span class="o">/</span><span class="w">                        </span><span class="err">←</span><span class="w"> </span><span class="n">Source</span><span class="w"> </span><span class="n">files</span><span class="w"> </span><span class="n">uploaded</span><span class="w"> </span><span class="n">here</span>
+<span class="err">│</span><span class="w">   </span><span class="err">├──</span><span class="w"> </span><span class="n">yellow_tripdata_2023</span><span class="o">-</span><span class="mf">01.</span><span class="n">parquet</span>
+<span class="err">│</span><span class="w">   </span><span class="err">├──</span><span class="w"> </span><span class="n">yellow_tripdata_2023</span><span class="o">-</span><span class="mf">02.</span><span class="n">parquet</span>
+<span class="err">│</span><span class="w">   </span><span class="err">└──</span><span class="w"> </span><span class="o">...</span><span class="w"> </span><span class="p">(</span><span class="mi">12</span><span class="w"> </span><span class="n">files</span><span class="p">)</span>
+<span class="err">├──</span><span class="w"> </span><span class="n">bronze</span><span class="o">/</span><span class="w">                     </span><span class="err">←</span><span class="w"> </span><span class="n">Iceberg</span><span class="w"> </span><span class="n">table</span><span class="w"> </span><span class="n">data</span>
+<span class="err">│</span><span class="w">   </span><span class="err">└──</span><span class="w"> </span><span class="n">yellow_trips</span><span class="o">/</span>
+<span class="err">│</span><span class="w">       </span><span class="err">└──</span><span class="w"> </span><span class="n">cob_dt</span><span class="o">=</span><span class="mi">2023</span><span class="o">-</span><span class="mi">01</span><span class="o">-</span><span class="mi">31</span><span class="o">/</span>
+<span class="err">│</span><span class="w">           </span><span class="err">├──</span><span class="w"> </span><span class="n">data</span><span class="o">-</span><span class="mf">00001.</span><span class="n">parquet</span>
+<span class="err">│</span><span class="w">           </span><span class="err">└──</span><span class="w"> </span><span class="n">data</span><span class="o">-</span><span class="mf">00002.</span><span class="n">parquet</span>
+<span class="err">├──</span><span class="w"> </span><span class="n">silver</span><span class="o">/</span>
+<span class="err">│</span><span class="w">   </span><span class="err">├──</span><span class="w"> </span><span class="n">fact_trips</span><span class="o">/</span>
+<span class="err">│</span><span class="w">   </span><span class="err">└──</span><span class="w"> </span><span class="n">dim_zones</span><span class="o">/</span>
+<span class="err">└──</span><span class="w"> </span><span class="n">gold</span><span class="o">/</span>
+<span class="w">    </span><span class="err">├──</span><span class="w"> </span><span class="n">mart_daily_revenue</span><span class="o">/</span>
+<span class="w">    </span><span class="err">├──</span><span class="w"> </span><span class="n">mart_zone_stats</span><span class="o">/</span>
+<span class="w">    </span><span class="err">└──</span><span class="w"> </span><span class="n">mart_hourly_patterns</span><span class="o">/</span>
+</code></pre></div>
+
+<h3 id="162-minio-architecture-trong-docker">16.2 MinIO Architecture trong Docker</h3>
+<div class="codehilite"><pre><span></span><code>┌─────────────────────────────────────┐
+│           Docker Network            │
+│            (nexlab_net)             │
+│                                     │
+│  ┌─────────┐    ┌─────────────────┐ │
+│  │  MinIO   │    │  MinIO Client   │ │
+│  │ (server) │◀───│     (mc)        │ │
+│  │ :9000    │    │ Init container  │ │
+│  │ :9001    │    │ Tạo bucket      │ │
+│  └────┬─────┘    └─────────────────┘ │
+│       │                              │
+│       ▼  S3 API (HTTP)              │
+│  ┌─────────┐  ┌──────────┐          │
+│  │  Spark  │  │  Trino   │          │
+│  └─────────┘  └──────────┘          │
+└─────────────────────────────────────┘
+</code></pre></div>
+
+<h3 id="163-mc-minio-client-operations">16.3 mc (MinIO Client) Operations</h3>
+<div class="codehilite"><pre><span></span><code><span class="c1"># Alias — cấu hình kết nối</span>
+mc<span class="w"> </span><span class="nb">alias</span><span class="w"> </span><span class="nb">set</span><span class="w"> </span><span class="nb">local</span><span class="w"> </span>http://minio:9000<span class="w"> </span>minioadmin<span class="w"> </span>minioadmin123
+
+<span class="c1"># Tạo bucket</span>
+mc<span class="w"> </span>mb<span class="w"> </span>local/nexlab-lakehouse
+
+<span class="c1"># Upload files</span>
+mc<span class="w"> </span>cp<span class="w"> </span>data/raw/*.parquet<span class="w"> </span>local/nexlab-lakehouse/raw/
+
+<span class="c1"># List files</span>
+mc<span class="w"> </span>ls<span class="w"> </span>local/nexlab-lakehouse/raw/
+
+<span class="c1"># Check size</span>
+mc<span class="w"> </span>du<span class="w"> </span>local/nexlab-lakehouse/
+</code></pre></div>
+
+<h3 id="164-tai-sao-minio-thay-vi-alternatives">16.4 Tại sao MinIO thay vì alternatives?</h3>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Advantage</th>
+<th>Disadvantage</th>
+<th>chosen?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>MinIO</strong></td>
+<td>Free, S3-compatible, local, single binary</td>
+<td>Không distributed</td>
+<td>✅</td>
+</tr>
+<tr>
+<td><strong>AWS S3</strong></td>
+<td>Production-proven, unlimited scale</td>
+<td>Cần AWS account, internet, costs</td>
+<td>❌</td>
+</tr>
+<tr>
+<td><strong>HDFS</strong></td>
+<td>Native Hadoop integration</td>
+<td>Complex setup, Java overhead</td>
+<td>❌</td>
+</tr>
+<tr>
+<td><strong>Azure Blob</strong></td>
+<td>Cloud integration</td>
+<td>Vendor lock-in</td>
+<td>❌</td>
+</tr>
+<tr>
+<td><strong>Local filesystem</strong></td>
+<td>Đơn giản nhất</td>
+<td>Không S3-compatible, không scalable</td>
+<td>❌</td>
+</tr>
+</tbody>
+</table>
+<p><strong>MinIO được chọn vì:</strong> Demo environment, không cần internet, code compatible với S3 production.</p>
+<hr />
+<h2 id="17-apache-spark-distributed-processing">17. Apache Spark — Distributed Processing</h2>
+<h3 id="cau-hoi_15">Câu hỏi</h3>
+<blockquote>
+<p>"Spark session configure thế nào? Spark Master vs Worker là gì? Tại sao chỉ dùng 1 worker?"</p>
+</blockquote>
+<h3 id="tra-loi_15">Trả lời</h3>
+<h3 id="171-spark-architecture-trong-du-an">17.1 Spark Architecture trong dự án</h3>
+<div class="codehilite"><pre><span></span><code>┌─────────────────────────────────────────────┐
+│<span class="w">              </span><span class="nv">Spark</span><span class="w"> </span><span class="nv">Master</span><span class="w"> </span><span class="ss">(</span>:<span class="mi">7077</span><span class="ss">)</span><span class="w">            </span>│
+│<span class="w">         </span><span class="ss">(</span><span class="nv">Resource</span><span class="w"> </span><span class="nv">Manager</span>,<span class="w"> </span><span class="mi">1200</span><span class="nv">MB</span><span class="ss">)</span><span class="w">          </span>│
+│<span class="w">                                             </span>│
+│<span class="w">    </span>┌───────────────────────────────────┐<span class="w">    </span>│
+│<span class="w">    </span>│<span class="w">       </span><span class="nv">Spark</span><span class="w"> </span><span class="nv">Worker</span><span class="w"> </span><span class="ss">(</span>:<span class="mi">8089</span><span class="ss">)</span><span class="w">        </span>│<span class="w">    </span>│
+│<span class="w">    </span>│<span class="w">       </span><span class="ss">(</span><span class="mi">1600</span><span class="nv">MB</span>,<span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="nv">core</span>,<span class="w"> </span><span class="mi">1</span><span class="nv">GB</span><span class="w"> </span><span class="k">exec</span><span class="ss">)</span><span class="w">  </span>│<span class="w">    </span>│
+│<span class="w">    </span>│<span class="w">                                   </span>│<span class="w">    </span>│
+│<span class="w">    </span>│<span class="w">   </span>┌──────────────────────────┐<span class="w">    </span>│<span class="w">    </span>│
+│<span class="w">    </span>│<span class="w">   </span>│<span class="w">      </span><span class="nv">Executor</span><span class="w">            </span>│<span class="w">    </span>│<span class="w">    </span>│
+│<span class="w">    </span>│<span class="w">   </span>│<span class="w">   </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="nv">core</span><span class="w">               </span>│<span class="w">    </span>│<span class="w">    </span>│
+│<span class="w">    </span>│<span class="w">   </span>│<span class="w">   </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="nv">GB</span><span class="w"> </span><span class="nv">memory</span><span class="w">           </span>│<span class="w">    </span>│<span class="w">    </span>│
+│<span class="w">    </span>│<span class="w">   </span>│<span class="w">   </span><span class="o">-</span><span class="w"> </span><span class="nv">Runs</span><span class="w"> </span><span class="nv">ETL</span><span class="w"> </span><span class="nv">jobs</span><span class="w">        </span>│<span class="w">    </span>│<span class="w">    </span>│
+│<span class="w">    </span>│<span class="w">   </span>└──────────────────────────┘<span class="w">    </span>│<span class="w">    </span>│
+│<span class="w">    </span>└───────────────────────────────────┘<span class="w">    </span>│
+└─────────────────────────────────────────────┘
+</code></pre></div>
+
+<h3 id="172-spark-session-configuration">17.2 Spark Session Configuration</h3>
+<div class="codehilite"><pre><span></span><code><span class="c1"># jobs/shared/spark_session.py</span>
+<span class="n">spark</span> <span class="o">=</span> <span class="n">SparkSession</span><span class="o">.</span><span class="n">builder</span> \
+    <span class="o">.</span><span class="n">appName</span><span class="p">(</span><span class="s2">&quot;nexlab-pipeline&quot;</span><span class="p">)</span> \
+    <span class="c1"># ===== Iceberg Catalog =====</span>
+    <span class="o">.</span><span class="n">config</span><span class="p">(</span><span class="s2">&quot;spark.sql.catalog.lakehouse&quot;</span><span class="p">,</span> <span class="s2">&quot;org.apache.iceberg.spark.SparkCatalog&quot;</span><span class="p">)</span> \
+    <span class="o">.</span><span class="n">config</span><span class="p">(</span><span class="s2">&quot;spark.sql.catalog.lakehouse.type&quot;</span><span class="p">,</span> <span class="s2">&quot;REST&quot;</span><span class="p">)</span> \
+    <span class="o">.</span><span class="n">config</span><span class="p">(</span><span class="s2">&quot;spark.sql.catalog.lakehouse.uri&quot;</span><span class="p">,</span> <span class="s2">&quot;http://iceberg-rest:8181&quot;</span><span class="p">)</span> \
+    <span class="c1"># ===== S3/MinIO I/O =====</span>
+    <span class="o">.</span><span class="n">config</span><span class="p">(</span><span class="s2">&quot;spark.sql.catalog.lakehouse.io-impl&quot;</span><span class="p">,</span> <span class="s2">&quot;org.apache.iceberg.aws.s3.S3FileIO&quot;</span><span class="p">)</span> \
+    <span class="o">.</span><span class="n">config</span><span class="p">(</span><span class="s2">&quot;spark.sql.catalog.lakehouse.s3.endpoint&quot;</span><span class="p">,</span> <span class="s2">&quot;http://minio:9000&quot;</span><span class="p">)</span> \
+    <span class="o">.</span><span class="n">config</span><span class="p">(</span><span class="s2">&quot;spark.sql.catalog.lakehouse.s3.access-key&quot;</span><span class="p">,</span> <span class="s2">&quot;minioadmin&quot;</span><span class="p">)</span> \
+    <span class="o">.</span><span class="n">config</span><span class="p">(</span><span class="s2">&quot;spark.sql.catalog.lakehouse.s3.secret-key&quot;</span><span class="p">,</span> <span class="s2">&quot;minioadmin123&quot;</span><span class="p">)</span> \
+    <span class="c1"># ===== Performance =====</span>
+    <span class="o">.</span><span class="n">config</span><span class="p">(</span><span class="s2">&quot;spark.sql.sources.partitionOverwriteMode&quot;</span><span class="p">,</span> <span class="s2">&quot;dynamic&quot;</span><span class="p">)</span> \
+    <span class="o">.</span><span class="n">config</span><span class="p">(</span><span class="s2">&quot;spark.sql.shuffle.partitions&quot;</span><span class="p">,</span> <span class="s2">&quot;8&quot;</span><span class="p">)</span> \
+    <span class="o">.</span><span class="n">getOrCreate</span><span class="p">()</span>
+</code></pre></div>
+
+<p><strong>Giải thích từng config:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Config</th>
+<th>Purpose</th>
+<th>Tại sao</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>catalog.lakehouse</code></td>
+<td>Tên catalog</td>
+<td>Đặt tên "lakehouse" cho Iceberg catalog</td>
+</tr>
+<tr>
+<td><code>catalog.type=REST</code></td>
+<td>Dùng REST API</td>
+<td>Kết nối iceberg-rest service</td>
+</tr>
+<tr>
+<td><code>io-impl=S3FileIO</code></td>
+<td>Dùng S3 I/O</td>
+<td>Đọc/ghi từ MinIO qua S3 API</td>
+</tr>
+<tr>
+<td><code>s3.endpoint</code></td>
+<td>MinIO endpoint</td>
+<td>Local MinIO, không phải AWS</td>
+</tr>
+<tr>
+<td><code>partitionOverwriteMode=dynamic</code></td>
+<td>Dynamic partition overwrite</td>
+<td>Chỉ overwrite partition được chỉ định</td>
+</tr>
+<tr>
+<td><code>shuffle.partitions=8</code></td>
+<td>Số partitions khi shuffle</td>
+<td>Phù hợp với 1 worker core</td>
+</tr>
+</tbody>
+</table>
+<h3 id="173-jar-dependencies">17.3 JAR Dependencies</h3>
+<div class="codehilite"><pre><span></span><code><span class="c"># docker/spark/Dockerfile</span>
+<span class="k">FROM</span><span class="w"> </span><span class="s">apache/spark:3.5.0</span>
+
+<span class="c"># Iceberg + S3 JARs</span>
+<span class="k">ADD</span><span class="w"> </span>https://.../iceberg-spark-runtime-3.5_2.12-1.4.3.jar<span class="w"> </span>/opt/spark/jars/
+<span class="k">ADD</span><span class="w"> </span>https://.../iceberg-aws-bundle-1.4.3.jar<span class="w"> </span>/opt/spark/jars/
+<span class="k">ADD</span><span class="w"> </span>https://.../hadoop-aws-3.3.4.jar<span class="w"> </span>/opt/spark/jars/
+<span class="k">ADD</span><span class="w"> </span>https://.../aws-java-sdk-bundle-1.12.262.jar<span class="w"> </span>/opt/spark/jars/
+<span class="k">ADD</span><span class="w"> </span>https://.../postgresql-42.7.1.jar<span class="w"> </span>/opt/spark/jars/
+</code></pre></div>
+
+<table>
+<thead>
+<tr>
+<th>JAR</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>iceberg-spark-runtime</code></td>
+<td>Spark- Iceberg integration</td>
+</tr>
+<tr>
+<td><code>iceberg-aws-bundle</code></td>
+<td>S3FileIO implementation</td>
+</tr>
+<tr>
+<td><code>hadoop-aws</code></td>
+<td>Hadoop S3A filesystem</td>
+</tr>
+<tr>
+<td><code>aws-java-sdk-bundle</code></td>
+<td>AWS SDK cho S3 operations</td>
+</tr>
+<tr>
+<td><code>postgresql</code></td>
+<td>JDBC driver — Spark write DQ results to PostgreSQL</td>
+</tr>
+</tbody>
+</table>
+<h3 id="174-tai-sao-chi-1-worker">17.4 Tại sao chỉ 1 Worker?</h3>
+<div class="codehilite"><pre><span></span><code>Dữ liệu: 78M rows, ~18GB on disk
+Partition: 12 monthly partitions
+Per partition: ~6.5M rows, ~1.5GB
+
+Spark config:
+- 1 Worker × 1 core × 1GB executor
+- Shuffle partitions = 8
+- Dynamic allocation = false
+
+→ 1 Worker đủ vì:
+1. Data vừa phải (78M rows fitting trong 1 worker&#39;s disk spilling)
+2. Chi phí setup thấp (demo project)
+3. Có thể scale lên 4 workers nếu cần
+</code></pre></div>
+
+<hr />
+<h2 id="18-apache-trino-olap-query-engine">18. Apache Trino — OLAP Query Engine</h2>
+<h3 id="cau-hoi_16">Câu hỏi</h3>
+<blockquote>
+<p>"Trino là gì? Trino khác Spark thế nào? Tại sao dùng cả 2?"</p>
+</blockquote>
+<h3 id="tra-loi_16">Trả lời</h3>
+<p><strong>Trino = Distributed SQL query engine — query dữ liệu từ nhiều nguồn (Iceberg, PostgreSQL, MySQL...) bằng ANSI SQL, không cần ETL.</strong></p>
+<h3 id="181-spark-vs-trino">18.1 Spark vs Trino</h3>
+<table>
+<thead>
+<tr>
+<th>Feature</th>
+<th>Apache Spark</th>
+<th>Apache Trino</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Primary use</strong></td>
+<td>Data processing (ETL)</td>
+<td>Data querying (OLAP)</td>
+</tr>
+<tr>
+<td><strong>Language</strong></td>
+<td>PySpark, Scala, SQL</td>
+<td>SQL only</td>
+</tr>
+<tr>
+<td><strong>Execution</strong></td>
+<td>Batch (lazy → run)</td>
+<td>Interactive (fast response)</td>
+</tr>
+<tr>
+<td><strong>Write data</strong></td>
+<td>✅ Yes</td>
+<td>❌ Read-only</td>
+</tr>
+<tr>
+<td><strong>Data source</strong></td>
+<td>Iceberg, Parquet, JDBC</td>
+<td>Iceberg, JDBC, 100+ connectors</td>
+</tr>
+<tr>
+<td><strong>Latency</strong></td>
+<td>Seconds-minutes</td>
+<td>Milliseconds-seconds</td>
+</tr>
+<tr>
+<td><strong>Use in project</strong></td>
+<td>ETL: Bronze→Silver→Gold</td>
+<td>Dashboard: query Gold layer</td>
+</tr>
+</tbody>
+</table>
+<div class="codehilite"><pre><span></span><code>Pipeline Flow:
+                    WRITES                           READS
+  Raw Data ──────▶ Spark ETL ──────▶ Gold Tables ◀────── Trino ──────▶ Dashboard
+                 (processing)        (Iceberg)         (querying)
+</code></pre></div>
+
+<h3 id="182-trino-architecture-trong-du-an">18.2 Trino Architecture trong dự án</h3>
+<div class="codehilite"><pre><span></span><code><span class="c1"># docker-compose.yml</span>
+<span class="nt">trino</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">trinodb/trino:435</span>
+<span class="w">  </span><span class="nt">ports</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">&quot;8088:8080&quot;</span><span class="p p-Indicator">]</span>
+<span class="w">  </span><span class="nt">volumes</span><span class="p">:</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">./docker/trino/etc:/etc/trino:ro</span>
+</code></pre></div>
+
+<div class="codehilite"><pre><span></span><code>┌─────────────────────────────────────────────┐
+│           Trino Coordinator (:8080)         │
+│              (1200MB RAM)                    │
+│                                             │
+│  ┌─────────────────────────────────────┐    │
+│  │  Parser → Optimizer → Planner       │    │
+│  │                                     │    │
+│  │  SQL → Logical Plan → Physical Plan │    │
+│  └─────────────────────────────────────┘    │
+│                    │                         │
+│        ┌───────────▼───────────┐            │
+│        │  Iceberg Connector   │            │
+│        │  (REST Catalog)      │            │
+│        └───────────┬───────────┘            │
+└────────────────────┼────────────────────────┘
+                     │
+              ┌──────▼──────┐
+              │ Iceberg REST│
+              │  Catalog    │
+              └──────┬──────┘
+                     │
+              ┌──────▼──────┐
+              │    MinIO    │
+              └─────────────┘
+</code></pre></div>
+
+<h3 id="183-trino-catalog-configuration">18.3 Trino Catalog Configuration</h3>
+<div class="codehilite"><pre><span></span><code><span class="c1"># docker/trino/etc/catalog/lakehouse.properties</span>
+<span class="na">connector.name</span><span class="o">=</span><span class="s">iceberg</span>
+<span class="na">iceberg.catalog.type</span><span class="o">=</span><span class="s">rest</span>
+<span class="na">iceberg.rest.uri</span><span class="o">=</span><span class="s">http://iceberg-rest:8181</span>
+</code></pre></div>
+
+<h3 id="184-query-examples">18.4 Query Examples</h3>
+<div class="codehilite"><pre><span></span><code><span class="c1">-- Query Gold layer qua Trino</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="n">trip_date</span><span class="p">,</span><span class="w"> </span><span class="k">SUM</span><span class="p">(</span><span class="n">total_amount</span><span class="p">)</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="n">revenue</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">lakehouse</span><span class="p">.</span><span class="n">gold</span><span class="p">.</span><span class="n">mart_daily_revenue</span>
+<span class="k">GROUP</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">trip_date</span>
+<span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">trip_date</span><span class="p">;</span>
+
+<span class="c1">-- Query DQ results (PostgreSQL qua Trino)</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">lakehouse</span><span class="p">.</span><span class="n">ops</span><span class="p">.</span><span class="n">dq_check_result</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">status</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;FAIL&#39;</span><span class="p">;</span>
+</code></pre></div>
+
+<p><strong>Kết luận:</strong> Spark xử lý data (ETL), Trino query data (OLAP). Cả hai đều truy cập cùng Iceberg tables qua REST Catalog → consistent view.</p>
+<hr />
+<h2 id="19-postgresql-metadata-store">19. PostgreSQL — Metadata Store</h2>
+<h3 id="cau-hoi_17">Câu hỏi</h3>
+<blockquote>
+<p>"PostgreSQL dùng để làm gì trong data platform? Tại sao không lưu metadata trong Iceberg?"</p>
+</blockquote>
+<h3 id="tra-loi_17">Trả lời</h3>
+<p><strong>PostgreSQL = Operational metadata store — theo dõi ETL status, DQ results, pipeline runs. KHÔNG lưu actual data.</strong></p>
+<h3 id="191-postgresql-role">19.1 PostgreSQL Role</h3>
+<div class="codehilite"><pre><span></span><code>┌─────────────────────────────────────────────────────┐
+│                   DATA FLOW                         │
+│                                                     │
+│  Iceberg Tables ← actual data (78M rows)           │
+│  PostgreSQL ← operational metadata only             │
+│                                                     │
+│  ┌─────────────────────────────────────────────┐    │
+│  │            PostgreSQL (ops schema)           │    │
+│  │                                             │    │
+│  │  ops.flag_job_etl      → ETL job status    │    │
+│  │  ops.dq_check_result   → DQ check results  │    │
+│  │  ops.pipeline_runs     → Pipeline audit     │    │
+│  └─────────────────────────────────────────────┘    │
+└─────────────────────────────────────────────────────┘
+</code></pre></div>
+
+<h3 id="192-schema-design">19.2 Schema Design</h3>
+<div class="codehilite"><pre><span></span><code><span class="c1">-- 1. ETL Status Tracking</span>
+<span class="k">CREATE</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">ops</span><span class="p">.</span><span class="n">flag_job_etl</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="n">job_name</span><span class="w">    </span><span class="nb">VARCHAR</span><span class="p">(</span><span class="mi">100</span><span class="p">),</span><span class="w">    </span><span class="c1">-- &#39;ingest_trips&#39;, &#39;transform_trips&#39;</span>
+<span class="w">    </span><span class="n">layer</span><span class="w">       </span><span class="nb">VARCHAR</span><span class="p">(</span><span class="mi">20</span><span class="p">),</span><span class="w">     </span><span class="c1">-- &#39;bronze&#39;, &#39;silver&#39;, &#39;gold&#39;</span>
+<span class="w">    </span><span class="n">cob_dt</span><span class="w">      </span><span class="nb">DATE</span><span class="p">,</span><span class="w">            </span><span class="c1">-- Calendar operation date</span>
+<span class="w">    </span><span class="n">status</span><span class="w">      </span><span class="nb">VARCHAR</span><span class="p">(</span><span class="mi">1</span><span class="p">),</span><span class="w">      </span><span class="c1">-- &#39;R&#39;=Running, &#39;S&#39;=Success, &#39;F&#39;=Failed</span>
+<span class="w">    </span><span class="n">started_at</span><span class="w">  </span><span class="k">TIMESTAMP</span><span class="p">,</span>
+<span class="w">    </span><span class="n">finished_at</span><span class="w"> </span><span class="k">TIMESTAMP</span><span class="p">,</span>
+<span class="w">    </span><span class="k">UNIQUE</span><span class="w"> </span><span class="p">(</span><span class="n">job_name</span><span class="p">,</span><span class="w"> </span><span class="n">cob_dt</span><span class="p">)</span><span class="w">   </span><span class="c1">-- 1 job chỉ có 1 status/cob_dt</span>
+<span class="p">);</span>
+
+<span class="c1">-- 2. Data Quality Results</span>
+<span class="k">CREATE</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">ops</span><span class="p">.</span><span class="n">dq_check_result</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="n">check_name</span><span class="w">   </span><span class="nb">VARCHAR</span><span class="p">(</span><span class="mi">100</span><span class="p">),</span><span class="w">   </span><span class="c1">-- &#39;fact_trips_not_null_trip_id&#39;</span>
+<span class="w">    </span><span class="n">check_type</span><span class="w">   </span><span class="nb">VARCHAR</span><span class="p">(</span><span class="mi">50</span><span class="p">),</span><span class="w">    </span><span class="c1">-- &#39;not_null&#39;, &#39;uniqueness&#39;, &#39;range&#39;</span>
+<span class="w">    </span><span class="n">status</span><span class="w">       </span><span class="nb">VARCHAR</span><span class="p">(</span><span class="mi">10</span><span class="p">),</span><span class="w">    </span><span class="c1">-- &#39;PASS&#39;, &#39;FAIL&#39;, &#39;WARN&#39;</span>
+<span class="w">    </span><span class="n">expected_value</span><span class="w"> </span><span class="nb">TEXT</span><span class="p">,</span>
+<span class="w">    </span><span class="n">actual_value</span><span class="w">   </span><span class="nb">TEXT</span><span class="p">,</span>
+<span class="w">    </span><span class="n">created_at</span><span class="w">   </span><span class="k">TIMESTAMP</span>
+<span class="p">);</span>
+
+<span class="c1">-- 3. Pipeline Audit Log</span>
+<span class="k">CREATE</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">ops</span><span class="p">.</span><span class="n">pipeline_runs</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="n">dag_id</span><span class="w">      </span><span class="nb">VARCHAR</span><span class="p">(</span><span class="mi">100</span><span class="p">),</span>
+<span class="w">    </span><span class="n">run_id</span><span class="w">      </span><span class="nb">VARCHAR</span><span class="p">(</span><span class="mi">100</span><span class="p">),</span>
+<span class="w">    </span><span class="n">status</span><span class="w">      </span><span class="nb">VARCHAR</span><span class="p">(</span><span class="mi">20</span><span class="p">),</span><span class="w">     </span><span class="c1">-- &#39;success&#39;, &#39;failed&#39;</span>
+<span class="w">    </span><span class="n">started_at</span><span class="w">  </span><span class="k">TIMESTAMP</span><span class="p">,</span>
+<span class="w">    </span><span class="n">finished_at</span><span class="w"> </span><span class="k">TIMESTAMP</span>
+<span class="p">);</span>
+</code></pre></div>
+
+<h3 id="193-tai-sao-khong-dung-iceberg-cho-metadata">19.3 Tại sao không dùng Iceberg cho metadata?</h3>
+<table>
+<thead>
+<tr>
+<th>Requirement</th>
+<th>Iceberg</th>
+<th>PostgreSQL</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Query latency</strong></td>
+<td>Seconds (scan Parquet)</td>
+<td>Milliseconds (B-tree index)</td>
+</tr>
+<tr>
+<td><strong>Row count</strong></td>
+<td>Millions</td>
+<td>Thousands</td>
+</tr>
+<tr>
+<td><strong>Update pattern</strong></td>
+<td>Batch overwrite</td>
+<td>Row-level INSERT/UPDATE</td>
+</tr>
+<tr>
+<td><strong>Transaction</strong></td>
+<td>Iceberg ACID</td>
+<td>PostgreSQL ACID</td>
+</tr>
+<tr>
+<td><strong>Concurrency</strong></td>
+<td>Read-optimized</td>
+<td>Read-Write optimized</td>
+</tr>
+<tr>
+<td><strong>Use case</strong></td>
+<td>Large analytical data</td>
+<td>Small operational metadata</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Kết luận:</strong> PostgreSQL cho metadata vì query nhanh, update row-level, transactional. Iceberg cho analytical data vì scale, columnar, partitioning.</p>
+<hr />
+<h2 id="20-docker-compose-service-orchestration">20. Docker Compose — Service Orchestration</h2>
+<h3 id="cau-hoi_18">Câu hỏi</h3>
+<blockquote>
+<p>"Docker Compose orchestrate thế nào? Các services kết nối ra sao? Memory allocation?"</p>
+</blockquote>
+<h3 id="tra-loi_18">Trả lời</h3>
+<h3 id="201-docker-services-overview">20.1 Docker Services Overview</h3>
+<div class="codehilite"><pre><span></span><code><span class="c1"># docker-compose.yml — 9 services, ~7GB total memory</span>
+<span class="nt">services</span><span class="p">:</span>
+<span class="w">  </span><span class="c1"># ===== METADATA =====</span>
+<span class="w">  </span><span class="nt">postgres</span><span class="p">:</span><span class="w">     </span><span class="p p-Indicator">{</span><span class="nt"> image</span><span class="p">:</span><span class="w"> </span><span class="nv">postgres</span><span class="p p-Indicator">:</span><span class="nv">15-alpine</span><span class="p p-Indicator">,</span><span class="nt">       port</span><span class="p">:</span><span class="w"> </span><span class="nv">5432</span><span class="p p-Indicator">,</span><span class="nt">  mem</span><span class="p">:</span><span class="w"> </span><span class="nv">400MB</span><span class="w">  </span><span class="p p-Indicator">}</span>
+
+<span class="w">  </span><span class="c1"># ===== STORAGE =====</span>
+<span class="w">  </span><span class="nt">minio</span><span class="p">:</span><span class="w">        </span><span class="p p-Indicator">{</span><span class="nt"> image</span><span class="p">:</span><span class="w"> </span><span class="nv">minio/minio</span><span class="p p-Indicator">,</span><span class="nt">              port</span><span class="p">:</span><span class="w"> </span><span class="nv">9000</span><span class="p p-Indicator">,</span><span class="nt">  mem</span><span class="p">:</span><span class="w"> </span><span class="nv">384MB</span><span class="w">  </span><span class="p p-Indicator">}</span>
+<span class="w">  </span><span class="nt">mc</span><span class="p">:</span><span class="w">           </span><span class="p p-Indicator">{</span><span class="nt"> image</span><span class="p">:</span><span class="w"> </span><span class="nv">minio/mc</span><span class="p p-Indicator">,</span><span class="nt">                 port</span><span class="p">:</span><span class="w"> </span><span class="nv">-</span><span class="p p-Indicator">,</span><span class="nt">     mem</span><span class="p">:</span><span class="w"> </span><span class="nv">n/a</span><span class="w">    </span><span class="p p-Indicator">}</span>
+
+<span class="w">  </span><span class="c1"># ===== CATALOG =====</span>
+<span class="w">  </span><span class="nt">iceberg-rest</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> image</span><span class="p">:</span><span class="w"> </span><span class="nv">tabulario/iceberg-rest</span><span class="p p-Indicator">,</span><span class="nt">   port</span><span class="p">:</span><span class="w"> </span><span class="nv">8181</span><span class="p p-Indicator">,</span><span class="nt">  mem</span><span class="p">:</span><span class="w"> </span><span class="nv">384MB</span><span class="w">  </span><span class="p p-Indicator">}</span>
+
+<span class="w">  </span><span class="c1"># ===== PROCESSING =====</span>
+<span class="w">  </span><span class="nt">spark-master</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> image</span><span class="p">:</span><span class="w"> </span><span class="nv">nexlab-spark</span><span class="p p-Indicator">:</span><span class="nv">3.5.0</span><span class="p p-Indicator">,</span><span class="nt">       port</span><span class="p">:</span><span class="w"> </span><span class="nv">7077</span><span class="p p-Indicator">,</span><span class="nt">  mem</span><span class="p">:</span><span class="w"> </span><span class="nv">1200MB</span><span class="w"> </span><span class="p p-Indicator">}</span>
+<span class="w">  </span><span class="nt">spark-worker</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> image</span><span class="p">:</span><span class="w"> </span><span class="nv">nexlab-spark</span><span class="p p-Indicator">:</span><span class="nv">3.5.0</span><span class="p p-Indicator">,</span><span class="nt">       port</span><span class="p">:</span><span class="w"> </span><span class="nv">8089</span><span class="p p-Indicator">,</span><span class="nt">  mem</span><span class="p">:</span><span class="w"> </span><span class="nv">1600MB</span><span class="w"> </span><span class="p p-Indicator">}</span>
+
+<span class="w">  </span><span class="c1"># ===== QUERY =====</span>
+<span class="w">  </span><span class="nt">trino</span><span class="p">:</span><span class="w">        </span><span class="p p-Indicator">{</span><span class="nt"> image</span><span class="p">:</span><span class="w"> </span><span class="nv">trinodb/trino</span><span class="p p-Indicator">:</span><span class="nv">435</span><span class="p p-Indicator">,</span><span class="nt">        port</span><span class="p">:</span><span class="w"> </span><span class="nv">8088</span><span class="p p-Indicator">,</span><span class="nt">  mem</span><span class="p">:</span><span class="w"> </span><span class="nv">1200MB</span><span class="w"> </span><span class="p p-Indicator">}</span>
+
+<span class="w">  </span><span class="c1"># ===== SERVING =====</span>
+<span class="w">  </span><span class="nt">streamlit</span><span class="p">:</span><span class="w">    </span><span class="p p-Indicator">{</span><span class="nt"> image</span><span class="p">:</span><span class="w"> </span><span class="nv">nexlab-streamlit</span><span class="p p-Indicator">,</span><span class="nt">         port</span><span class="p">:</span><span class="w"> </span><span class="nv">8501</span><span class="p p-Indicator">,</span><span class="nt">  mem</span><span class="p">:</span><span class="w"> </span><span class="nv">512MB</span><span class="w">  </span><span class="p p-Indicator">}</span>
+
+<span class="w">  </span><span class="c1"># ===== ORCHESTRATION =====</span>
+<span class="w">  </span><span class="nt">airflow-web</span><span class="p">:</span><span class="w">  </span><span class="p p-Indicator">{</span><span class="nt"> image</span><span class="p">:</span><span class="w"> </span><span class="nv">nexlab-airflow</span><span class="p p-Indicator">:</span><span class="nv">2.10.0</span><span class="p p-Indicator">,</span><span class="nt">    port</span><span class="p">:</span><span class="w"> </span><span class="nv">8080</span><span class="p p-Indicator">,</span><span class="nt">  mem</span><span class="p">:</span><span class="w"> </span><span class="nv">800MB</span><span class="w">  </span><span class="p p-Indicator">}</span>
+<span class="w">  </span><span class="nt">airflow-sch</span><span class="p">:</span><span class="w">  </span><span class="p p-Indicator">{</span><span class="nt"> image</span><span class="p">:</span><span class="w"> </span><span class="nv">nexlab-airflow</span><span class="p p-Indicator">:</span><span class="nv">2.10.0</span><span class="p p-Indicator">,</span><span class="nt">    port</span><span class="p">:</span><span class="w"> </span><span class="nv">-</span><span class="p p-Indicator">,</span><span class="nt">     mem</span><span class="p">:</span><span class="w"> </span><span class="nv">1300MB</span><span class="w"> </span><span class="p p-Indicator">}</span>
+</code></pre></div>
+
+<h3 id="202-service-dependency-graph">20.2 Service Dependency Graph</h3>
+<div class="codehilite"><pre><span></span><code>                    ┌─────────────┐
+                    │ PostgreSQL  │
+                    │   :5432     │
+                    └──────┬──────┘
+                           │
+         ┌─────────────────┼─────────────────┐
+         │                 │                 │
+    ┌────▼────┐     ┌──────▼──────┐    ┌────▼────┐
+    │  MinIO  │     │Airflow Web  │    │  Trino  │
+    │  :9000  │     │   :8080     │    │  :8088  │
+    └────┬────┘     └──────┬──────┘    └────┬────┘
+         │                 │                │
+    ┌────▼──────────┐  ┌───▼───────┐       │
+    │Iceberg REST   │  │Airflow    │       │
+    │   :8181       │  │Scheduler  │       │
+    └────┬──────────┘  └───┬───────┘       │
+         │                 │                │
+    ┌────▼────┐     ┌──────▼──────┐        │
+    │  Spark  │◀────│  Submit     │        │
+    │ Worker  │     │  Operator   │        │
+    └─────────┘     └─────────────┘        │
+                                           │
+                                    ┌──────▼──────┐
+                                    │  Streamlit  │
+                                    │   :8501     │
+                                    └─────────────┘
+</code></pre></div>
+
+<h3 id="203-health-checks">20.3 Health Checks</h3>
+<div class="codehilite"><pre><span></span><code><span class="nt">minio</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">healthcheck</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">test</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">&quot;CMD&quot;</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="s">&quot;mc&quot;</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="s">&quot;ready&quot;</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="s">&quot;local&quot;</span><span class="p p-Indicator">]</span>
+<span class="w">    </span><span class="nt">interval</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">10s</span>
+<span class="w">    </span><span class="nt">retries</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">5</span>
+
+<span class="nt">postgres</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">healthcheck</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">test</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">&quot;CMD-SHELL&quot;</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="s">&quot;pg_isready</span><span class="nv"> </span><span class="s">-U</span><span class="nv"> </span><span class="s">postgres&quot;</span><span class="p p-Indicator">]</span>
+<span class="w">    </span><span class="nt">interval</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">5s</span>
+<span class="w">    </span><span class="nt">retries</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">5</span>
+
+<span class="nt">iceberg-rest</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">healthcheck</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">test</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">&quot;CMD&quot;</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="s">&quot;wget&quot;</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="s">&quot;--spider&quot;</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="s">&quot;-q&quot;</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="s">&quot;http://localhost:8181&quot;</span><span class="p p-Indicator">]</span>
+<span class="w">    </span><span class="nt">interval</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">10s</span>
+</code></pre></div>
+
+<h3 id="204-docker-network">20.4 Docker Network</h3>
+<div class="codehilite"><pre><span></span><code><span class="nt">networks</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">nexlab_net</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">driver</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bridge</span>
+
+<span class="c1"># Tất cả services đều kết nối quanexlab_net</span>
+<span class="c1"># Service names = DNS names (e.g., &quot;minio&quot;, &quot;postgres&quot;, &quot;iceberg-rest&quot;)</span>
+</code></pre></div>
+
+<hr />
+<h2 id="21-streamlit-dashboard">21. Streamlit Dashboard</h2>
+<h3 id="cau-hoi_19">Câu hỏi</h3>
+<blockquote>
+<p>"Streamlit dashboard kết nối với data source thế nào? Tại sao dùng Streamlit thay vì Grafana hay Superset?"</p>
+</blockquote>
+<h3 id="tra-loi_19">Trả lời</h3>
+<h3 id="211-dashboard-architecture">21.1 Dashboard Architecture</h3>
+<div class="codehilite"><pre><span></span><code>┌─────────────────────────────────────────────┐
+│         Streamlit Dashboard (:8501)         │
+│              (512MB RAM)                    │
+│                                             │
+│  ┌────────────────┐  ┌────────────────┐    │
+│  │  Trino Client  │  │  PostgreSQL    │    │
+│  │  (Gold data)   │  │  (DQ results)  │    │
+│  └───────┬────────┘  └───────┬────────┘    │
+└──────────┼───────────────────┼─────────────┘
+           │                   │
+     ┌─────▼─────┐      ┌─────▼─────┐
+     │   Trino   │      │ PostgreSQL │
+     │   :8088   │      │   :5432    │
+     └───────────┘      └───────────┘
+</code></pre></div>
+
+<h3 id="212-code">21.2 Code</h3>
+<div class="codehilite"><pre><span></span><code><span class="c1"># dashboard/app.py</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">trino</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">streamlit</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">st</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
+
+<span class="nd">@st</span><span class="o">.</span><span class="n">cache_data</span><span class="p">(</span><span class="n">ttl</span><span class="o">=</span><span class="mi">300</span><span class="p">)</span>  <span class="c1"># Cache 5 phút</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">query_gold</span><span class="p">(</span><span class="n">sql</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">:</span>
+    <span class="n">conn</span> <span class="o">=</span> <span class="n">trino</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span>
+        <span class="n">host</span><span class="o">=</span><span class="s2">&quot;trino&quot;</span><span class="p">,</span>
+        <span class="n">port</span><span class="o">=</span><span class="mi">8080</span><span class="p">,</span>
+        <span class="n">catalog</span><span class="o">=</span><span class="s2">&quot;lakehouse&quot;</span><span class="p">,</span>
+        <span class="n">schema</span><span class="o">=</span><span class="s2">&quot;gold&quot;</span>
+    <span class="p">)</span>
+    <span class="k">return</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_sql</span><span class="p">(</span><span class="n">sql</span><span class="p">,</span> <span class="n">conn</span><span class="p">)</span>
+
+<span class="c1"># 1. KPI Cards</span>
+<span class="n">col1</span><span class="p">,</span> <span class="n">col2</span><span class="p">,</span> <span class="n">col3</span> <span class="o">=</span> <span class="n">st</span><span class="o">.</span><span class="n">columns</span><span class="p">(</span><span class="mi">3</span><span class="p">)</span>
+<span class="n">col1</span><span class="o">.</span><span class="n">metric</span><span class="p">(</span><span class="s2">&quot;Total Revenue&quot;</span><span class="p">,</span> <span class="sa">f</span><span class="s2">&quot;$</span><span class="si">{</span><span class="n">revenue</span><span class="si">:</span><span class="s2">,.0f</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+<span class="n">col2</span><span class="o">.</span><span class="n">metric</span><span class="p">(</span><span class="s2">&quot;Total Trips&quot;</span><span class="p">,</span> <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">trips</span><span class="si">:</span><span class="s2">,.0f</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+<span class="n">col3</span><span class="o">.</span><span class="n">metric</span><span class="p">(</span><span class="s2">&quot;Avg Fare&quot;</span><span class="p">,</span> <span class="sa">f</span><span class="s2">&quot;$</span><span class="si">{</span><span class="n">avg_fare</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+
+<span class="c1"># 2. Charts (Plotly)</span>
+<span class="n">st</span><span class="o">.</span><span class="n">plotly_chart</span><span class="p">(</span><span class="n">fig_revenue_trend</span><span class="p">)</span>
+<span class="n">st</span><span class="o">.</span><span class="n">plotly_chart</span><span class="p">(</span><span class="n">fig_zone_comparison</span><span class="p">)</span>
+<span class="n">st</span><span class="o">.</span><span class="n">plotly_chart</span><span class="p">(</span><span class="n">fig_hourly_demand</span><span class="p">)</span>
+</code></pre></div>
+
+<h3 id="213-tai-sao-streamlit">21.3 Tại sao Streamlit?</h3>
+<table>
+<thead>
+<tr>
+<th>Tool</th>
+<th>Advantage</th>
+<th>Disadvantage</th>
+<th>chosen?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Streamlit</strong></td>
+<td>Python-native, rapid prototyping, Plotly</td>
+<td>Not for production at scale</td>
+<td>✅</td>
+</tr>
+<tr>
+<td><strong>Grafana</strong></td>
+<td>Production-ready, alerting</td>
+<td>Limited Python, needs plugins for Iceberg</td>
+<td>❌</td>
+</tr>
+<tr>
+<td><strong>Apache Superset</strong></td>
+<td>Feature-rich, SQL-first</td>
+<td>Complex setup, heavy</td>
+<td>❌</td>
+</tr>
+<tr>
+<td><strong>Dash</strong></td>
+<td>Flexible, Plotly-based</td>
+<td>More boilerplate than Streamlit</td>
+<td>❌</td>
+</tr>
+<tr>
+<td><strong>Tableau/PowerBI</strong></td>
+<td>Enterprise features</td>
+<td>Commercial, not Python-native</td>
+<td>❌</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Streamlit chosen vì:</strong> Đơn giản, Python-only, nhanh prototype, Plotly integration tốt, phù hợp demo project.</p>
+<h3 id="214-bilingual-support">21.4 Bilingual Support</h3>
+<div class="codehilite"><pre><span></span><code><span class="c1"># Language toggle</span>
+<span class="n">lang</span> <span class="o">=</span> <span class="n">st</span><span class="o">.</span><span class="n">sidebar</span><span class="o">.</span><span class="n">selectbox</span><span class="p">(</span><span class="s2">&quot;Language&quot;</span><span class="p">,</span> <span class="p">[</span><span class="s2">&quot;English&quot;</span><span class="p">,</span> <span class="s2">&quot;Tiếng Việt&quot;</span><span class="p">])</span>
+
+<span class="n">texts</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">&quot;en&quot;</span><span class="p">:</span> <span class="p">{</span><span class="s2">&quot;title&quot;</span><span class="p">:</span> <span class="s2">&quot;NYC Taxi Trip Analysis&quot;</span><span class="p">,</span> <span class="s2">&quot;revenue&quot;</span><span class="p">:</span> <span class="s2">&quot;Total Revenue&quot;</span><span class="p">},</span>
+    <span class="s2">&quot;vi&quot;</span><span class="p">:</span> <span class="p">{</span><span class="s2">&quot;title&quot;</span><span class="p">:</span> <span class="s2">&quot;Phân Tích Chuyến Taxi NYC&quot;</span><span class="p">,</span> <span class="s2">&quot;revenue&quot;</span><span class="p">:</span> <span class="s2">&quot;Tổng Doanh Thu&quot;</span><span class="p">}</span>
+<span class="p">}</span>
+<span class="n">st</span><span class="o">.</span><span class="n">title</span><span class="p">(</span><span class="n">texts</span><span class="p">[</span><span class="n">lang</span><span class="p">][</span><span class="s2">&quot;title&quot;</span><span class="p">])</span>
+</code></pre></div>
+
+<hr />
+<h2 id="22-structured-logging-voi-structlog">22. Structured Logging với structlog</h2>
+<h3 id="cau-hoi_20">Câu hỏi</h3>
+<blockquote>
+<p>"Tại sao dùng structlog thay vì print() hay logging chuẩn? JSON log format có lợi ích gì?"</p>
+</blockquote>
+<h3 id="tra-loi_20">Trả lời</h3>
+<p><strong>structlog = Structured logging library — tạo JSON logs machine-readable, dễ parse và search.</strong></p>
+<h3 id="221-so-sanh-logging-approaches">22.1 So sánh logging approaches</h3>
+<div class="codehilite"><pre><span></span><code><span class="c1"># ❌ print() — không có timestamp, level, context</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Starting ingestion&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Processed </span><span class="si">{</span><span class="n">count</span><span class="si">}</span><span class="s2"> rows&quot;</span><span class="p">)</span>
+
+<span class="c1"># ❌ logging chuẩn — semi-structured, khó parse</span>
+<span class="n">logging</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="s2">&quot;Starting ingestion for file </span><span class="si">%s</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">filename</span><span class="p">)</span>
+
+<span class="c1"># ✅ structlog — structured, machine-readable, contextual</span>
+<span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="s2">&quot;ingestion_started&quot;</span><span class="p">,</span> <span class="n">file</span><span class="o">=</span><span class="n">filename</span><span class="p">,</span> <span class="n">layer</span><span class="o">=</span><span class="s2">&quot;bronze&quot;</span><span class="p">)</span>
+<span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="s2">&quot;ingestion_completed&quot;</span><span class="p">,</span> <span class="n">file</span><span class="o">=</span><span class="n">filename</span><span class="p">,</span> <span class="n">rows</span><span class="o">=</span><span class="mi">78000000</span><span class="p">,</span> <span class="n">duration_sec</span><span class="o">=</span><span class="mi">342</span><span class="p">)</span>
+</code></pre></div>
+
+<h3 id="222-output-comparison">22.2 Output comparison</h3>
+<div class="codehilite"><pre><span></span><code>print():
+  Starting ingestion yellow_tripdata_2023-01.parquet
+
+logging():
+  2026-07-30 10:00:00 INFO Starting ingestion yellow_tripdata_2023-01.parquet
+
+structlog (JSON):
+  {&quot;event&quot;: &quot;ingestion_started&quot;, &quot;file&quot;: &quot;yellow_tripdata_2023-01.parquet&quot;,
+   &quot;layer&quot;: &quot;bronze&quot;, &quot;timestamp&quot;: &quot;2026-07-30T10:00:00Z&quot;}
+</code></pre></div>
+
+<h3 id="223-trong-du-an">22.3 Trong dự án</h3>
+<div class="codehilite"><pre><span></span><code><span class="c1"># jobs/shared/logger.py</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">structlog</span>
+
+<span class="n">logger</span> <span class="o">=</span> <span class="n">structlog</span><span class="o">.</span><span class="n">get_logger</span><span class="p">()</span>
+
+<span class="c1"># Trong ETL job</span>
+<span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="s2">&quot;ingestion_started&quot;</span><span class="p">,</span>
+    <span class="n">file</span><span class="o">=</span><span class="s2">&quot;yellow_tripdata_2023-01.parquet&quot;</span><span class="p">,</span>
+    <span class="n">layer</span><span class="o">=</span><span class="s2">&quot;bronze&quot;</span><span class="p">,</span>
+    <span class="n">cob_dt</span><span class="o">=</span><span class="s2">&quot;2023-01-31&quot;</span>
+<span class="p">)</span>
+<span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="s2">&quot;ingestion_completed&quot;</span><span class="p">,</span>
+    <span class="n">file</span><span class="o">=</span><span class="s2">&quot;yellow_tripdata_2023-01.parquet&quot;</span><span class="p">,</span>
+    <span class="n">rows</span><span class="o">=</span><span class="mi">6500000</span><span class="p">,</span>
+    <span class="n">duration_sec</span><span class="o">=</span><span class="mi">342</span>
+<span class="p">)</span>
+</code></pre></div>
+
+<p><strong>Lợi ích:</strong>
+- <strong>Log aggregation</strong> — ELK/Datadog parse JSON automatically
+- <strong>Filtering</strong> — <code>grep '"event":"ingestion_started"'</code>
+- <strong>Metrics</strong> — extract <code>rows</code>, <code>duration_sec</code> cho monitoring
+- <strong>Context binding</strong> — mỗi job tự attach metadata</p>
+<hr />
+<h2 id="23-etl-flag-tracking-idempotency">23. ETL Flag Tracking &amp; Idempotency</h2>
+<h3 id="cau-hoi_21">Câu hỏi</h3>
+<blockquote>
+<p>"ETL flag tracking hoạt động thế nào? Tại sao cần idempotency? Pipeline chạy lại có bị duplicate không?"</p>
+</blockquote>
+<h3 id="tra-loi_21">Trả lời</h3>
+<h3 id="231-etl-flag-flow">23.1 ETL Flag Flow</h3>
+<div class="codehilite"><pre><span></span><code><span class="c1">-- PostgreSQL: ops.flag_job_etl</span>
+<span class="c1">-- Mỗi job khi chạy:</span>
+<span class="c1">--   1. INSERT status = &#39;R&#39; (Running)</span>
+<span class="c1">--   2. Khi xong: UPDATE status = &#39;S&#39; (Success) hoặc &#39;F&#39; (Failed)</span>
+</code></pre></div>
+
+<div class="codehilite"><pre><span></span><code><span class="n">Pipeline</span><span class="w"> </span><span class="n">Execution</span><span class="w"> </span><span class="n">Flow</span><span class="err">:</span>
+
+<span class="w">  </span><span class="n">┌─────────────────────────────────────────────┐</span>
+<span class="w">  </span><span class="n">│</span><span class="w"> </span><span class="mf">1.</span><span class="w"> </span><span class="k">CHECK</span><span class="w"> </span><span class="n">flag</span><span class="w"> </span><span class="p">(</span><span class="n">SqlSensor</span><span class="p">)</span><span class="w">                  </span><span class="n">│</span>
+<span class="w">  </span><span class="n">│</span><span class="w">    </span><span class="k">SELECT</span><span class="w"> </span><span class="n">status</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">ops</span><span class="p">.</span><span class="n">flag_job_etl</span><span class="w">      </span><span class="n">│</span>
+<span class="w">  </span><span class="n">│</span><span class="w">    </span><span class="k">WHERE</span><span class="w"> </span><span class="n">job_name</span><span class="w"> </span><span class="err">=</span><span class="w"> </span><span class="s1">&#39;ingest_trips&#39;</span><span class="w">          </span><span class="n">│</span>
+<span class="w">  </span><span class="n">│</span><span class="w">    </span><span class="k">AND</span><span class="w"> </span><span class="n">status</span><span class="w"> </span><span class="err">=</span><span class="w"> </span><span class="s1">&#39;S&#39;</span><span class="w">                         </span><span class="n">│</span>
+<span class="w">  </span><span class="n">│</span><span class="w">    </span><span class="n">→</span><span class="w"> </span><span class="n">Nếu</span><span class="w"> </span><span class="n">chưa</span><span class="w"> </span><span class="n">Success</span><span class="w"> </span><span class="n">→</span><span class="w"> </span><span class="n">WAIT</span><span class="w">                </span><span class="n">│</span>
+<span class="w">  </span><span class="n">└──────────────────┬──────────────────────────┘</span>
+<span class="w">                     </span><span class="n">│</span>
+<span class="w">  </span><span class="n">┌──────────────────▼──────────────────────────┐</span>
+<span class="w">  </span><span class="n">│</span><span class="w"> </span><span class="mf">2.</span><span class="w"> </span><span class="k">SET</span><span class="w"> </span><span class="n">flag</span><span class="w"> </span><span class="err">=</span><span class="w"> </span><span class="s1">&#39;R&#39;</span><span class="w"> </span><span class="p">(</span><span class="n">Running</span><span class="p">)</span><span class="w">                </span><span class="n">│</span>
+<span class="w">  </span><span class="n">│</span><span class="w">    </span><span class="k">INSERT</span><span class="w"> </span><span class="k">INTO</span><span class="w"> </span><span class="n">ops</span><span class="p">.</span><span class="n">flag_job_etl</span><span class="w">             </span><span class="n">│</span>
+<span class="w">  </span><span class="n">│</span><span class="w">    </span><span class="k">VALUES</span><span class="w"> </span><span class="p">(</span><span class="s1">&#39;transform_trips&#39;</span><span class="p">,</span><span class="w"> </span><span class="s1">&#39;silver&#39;</span><span class="p">,</span><span class="w">     </span><span class="n">│</span>
+<span class="w">  </span><span class="n">│</span><span class="w">            </span><span class="n">cob_dt</span><span class="p">,</span><span class="w"> </span><span class="s1">&#39;R&#39;</span><span class="p">,</span><span class="w"> </span><span class="n">NOW</span><span class="p">(),</span><span class="w"> </span><span class="no">NULL</span><span class="p">)</span><span class="w">        </span><span class="n">│</span>
+<span class="w">  </span><span class="n">└──────────────────┬──────────────────────────┘</span>
+<span class="w">                     </span><span class="n">│</span>
+<span class="w">  </span><span class="n">┌──────────────────▼──────────────────────────┐</span>
+<span class="w">  </span><span class="n">│</span><span class="w"> </span><span class="mf">3.</span><span class="w"> </span><span class="k">EXECUTE</span><span class="w"> </span><span class="n">Spark</span><span class="w"> </span><span class="n">job</span><span class="w">                        </span><span class="n">│</span>
+<span class="w">  </span><span class="n">│</span><span class="w">    </span><span class="n">spark</span><span class="o">-</span><span class="n">submit</span><span class="w"> </span><span class="n">transform_trips</span><span class="p">.</span><span class="n">py</span><span class="w">          </span><span class="n">│</span>
+<span class="w">  </span><span class="n">└──────────────────┬──────────────────────────┘</span>
+<span class="w">                     </span><span class="n">│</span>
+<span class="w">  </span><span class="n">┌──────────────────▼──────────────────────────┐</span>
+<span class="w">  </span><span class="n">│</span><span class="w"> </span><span class="mf">4.</span><span class="w"> </span><span class="k">UPDATE</span><span class="w"> </span><span class="n">flag</span><span class="w"> </span><span class="err">=</span><span class="w"> </span><span class="s1">&#39;S&#39;</span><span class="w"> </span><span class="p">(</span><span class="n">Success</span><span class="p">)</span><span class="w"> </span><span class="k">or</span><span class="w"> </span><span class="s1">&#39;F&#39;</span><span class="w">       </span><span class="n">│</span>
+<span class="w">  </span><span class="n">│</span><span class="w">    </span><span class="k">UPDATE</span><span class="w"> </span><span class="n">ops</span><span class="p">.</span><span class="n">flag_job_etl</span><span class="w"> </span><span class="k">SET</span><span class="w"> </span><span class="n">status</span><span class="w"> </span><span class="err">=</span><span class="w"> </span><span class="s1">&#39;S&#39;</span><span class="w"> </span><span class="n">│</span>
+<span class="w">  </span><span class="n">│</span><span class="w">    </span><span class="k">WHERE</span><span class="w"> </span><span class="n">job_name</span><span class="w"> </span><span class="err">=</span><span class="w"> </span><span class="s1">&#39;transform_trips&#39;</span><span class="w">       </span><span class="n">│</span>
+<span class="w">  </span><span class="n">└─────────────────────────────────────────────┘</span>
+</code></pre></div>
+
+<h3 id="232-idempotency-chay-lai-an-toan">23.2 Idempotency — Chạy lại an toàn</h3>
+<p><strong>Idempotency = Chạy pipeline 2 lần với cùng input → kết quả giống nhau, không duplicate.</strong></p>
+<div class="codehilite"><pre><span></span><code><span class="c1"># Bronze: Append mode → KHÔNG idempotent (cần file tracking)</span>
+<span class="n">df</span><span class="o">.</span><span class="n">write</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="s2">&quot;iceberg&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">mode</span><span class="p">(</span><span class="s2">&quot;append&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">saveAsTable</span><span class="p">(</span><span class="s2">&quot;bronze.yellow_trips&quot;</span><span class="p">)</span>
+<span class="c1"># → Nếu chạy 2 lần: duplicate rows!</span>
+<span class="c1"># Giải pháp: Track files đã ingest trong metadata</span>
+
+<span class="c1"># Silver: OverwritePartitions → Idempotent ✅</span>
+<span class="n">df</span><span class="o">.</span><span class="n">write</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="s2">&quot;iceberg&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">mode</span><span class="p">(</span><span class="s2">&quot;overwrite&quot;</span><span class="p">)</span> \
+  <span class="o">.</span><span class="n">option</span><span class="p">(</span><span class="s2">&quot;overwriteExpressions&quot;</span><span class="p">,</span> <span class="s2">&quot;cob_dt = &#39;2023-01-31&#39;&quot;</span><span class="p">)</span> \
+  <span class="o">.</span><span class="n">saveAsTable</span><span class="p">(</span><span class="s2">&quot;silver.fact_trips&quot;</span><span class="p">)</span>
+<span class="c1"># → Chạy 2 lần: cùng kết quả, partition bị overwrite</span>
+
+<span class="c1"># Gold: OverwritePartitions → Idempotent ✅</span>
+<span class="n">df</span><span class="o">.</span><span class="n">write</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="s2">&quot;iceberg&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">mode</span><span class="p">(</span><span class="s2">&quot;overwrite&quot;</span><span class="p">)</span> \
+  <span class="o">.</span><span class="n">option</span><span class="p">(</span><span class="s2">&quot;overwriteExpressions&quot;</span><span class="p">,</span> <span class="s2">&quot;cob_dt = &#39;2023-01-31&#39;&quot;</span><span class="p">)</span> \
+  <span class="o">.</span><span class="n">saveAsTable</span><span class="p">(</span><span class="s2">&quot;gold.mart_daily_revenue&quot;</span><span class="p">)</span>
+</code></pre></div>
+
+<h3 id="233-cross-dag-dependencies">23.3 Cross-DAG Dependencies</h3>
+<div class="codehilite"><pre><span></span><code>DAG 1: nyctlc_pipeline_dag
+  bronze_ingest_trips
+       ↓
+  silver_transform_trips  →  SET flag_job_etl (transform_trips, &#39;S&#39;)
+       ↓
+  gold_daily_revenue
+
+DAG 2 (hypothetical): another_dag
+  SqlSensor: check flag_job_etl where job=&#39;transform_trips&#39; AND status=&#39;S&#39;
+       ↓
+  downstream_task
+</code></pre></div>
+
+<hr />
+<h2 id="24-partitioning-strategy">24. Partitioning Strategy</h2>
+<h3 id="cau-hoi_22">Câu hỏi</h3>
+<blockquote>
+<p>"Tại sao partition theo tháng? Có partition strategy nào khác không? Partition pruning hoạt động thế nào?"</p>
+</blockquote>
+<h3 id="tra-loi_22">Trả lời</h3>
+<h3 id="241-partition-strategy-trong-du-an">24.1 Partition Strategy trong dự án</h3>
+<table>
+<thead>
+<tr>
+<th>Table</th>
+<th>Partitioning</th>
+<th>Reason</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>bronze.yellow_trips</code></td>
+<td><code>MONTH(cob_dt)</code></td>
+<td>Raw data, query theo tháng</td>
+</tr>
+<tr>
+<td><code>silver.fact_trips</code></td>
+<td><code>cob_dt</code> (DATE)</td>
+<td>Query theo ngày cụ thể</td>
+</tr>
+<tr>
+<td><code>gold.mart_daily_revenue</code></td>
+<td><code>cob_dt</code> (DATE)</td>
+<td>Query theo ngày</td>
+</tr>
+<tr>
+<td><code>gold.mart_zone_stats</code></td>
+<td><code>cob_dt</code> (DATE)</td>
+<td>Query theo tháng</td>
+</tr>
+<tr>
+<td><code>gold.mart_hourly_patterns</code></td>
+<td><code>cob_dt</code> (DATE)</td>
+<td>Query theo ngày</td>
+</tr>
+</tbody>
+</table>
+<h3 id="242-partition-pruning">24.2 Partition Pruning</h3>
+<div class="codehilite"><pre><span></span><code>Query: SELECT * FROM silver.fact_trips WHERE cob_dt = &#39;2023-06-15&#39;
+
+WITHOUT partition pruning:
+  → Scan ALL 74M rows → ~30 giây
+
+WITH partition pruning:
+  → Iceberg metadata: cob_dt=&#39;2023-06-15&#39; → 1 partition, ~200K rows
+  → Scan 200K rows → &lt; 1 giây
+</code></pre></div>
+
+<div class="codehilite"><pre><span></span><code>Iceberg Metadata Lookup:
+
+1. Query predicate: cob_dt = &#39;2023-06-15&#39;
+2. Manifest file: partition value = &#39;2023-06-15&#39; → 1 data file
+3. Skip: all other 364 daily partitions (364 files not read)
+4. Read: 1 file (~50MB) instead of 365 files (~18GB)
+</code></pre></div>
+
+<h3 id="243-partition-evolution">24.3 Partition Evolution</h3>
+<div class="codehilite"><pre><span></span><code>Bronze:  MONTH(cob_dt)  → 12 partitions (one per month)
+Silver:  cob_dt (DATE)  → 365 partitions (one per day)
+
+Khi query Silver với WHERE cob_dt = &#39;2023-06-15&#39;:
+  <span class="k">-</span> Iceberg: chỉ cần read partition &#39;2023-06-15&#39;
+  <span class="k">-</span> 1 partition / 365 total = 0.27% data scanned
+</code></pre></div>
+
+<h3 id="244-file-size-strategy">24.4 File Size Strategy</h3>
+<div class="codehilite"><pre><span></span><code><span class="c1">-- Bronze table: target 256MB per file</span>
+<span class="n">TBLPROPERTIES</span><span class="w"> </span><span class="p">(</span><span class="s1">&#39;write.target-file-size-bytes&#39;</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;268435456&#39;</span><span class="p">)</span>
+<span class="c1">-- 78M rows / 12 months = ~6.5M rows/month</span>
+<span class="c1">-- 6.5M rows × ~300 bytes = ~1.9GB → 8 files per partition</span>
+</code></pre></div>
+
+<hr />
+<h2 id="tong-ket">Tổng Kết</h2>
+<table>
+<thead>
+<tr>
+<th>Category</th>
+<th>Số câu hỏi</th>
+<th>Key Takeaways</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Data Format</strong></td>
+<td>1</td>
+<td>Parquet &gt; CSV for OLAP</td>
+</tr>
+<tr>
+<td><strong>Storage</strong></td>
+<td>1</td>
+<td>Columnar = column projection + compression</td>
+</tr>
+<tr>
+<td><strong>Processing</strong></td>
+<td>2</td>
+<td>Spark for scale, Pandas for small data</td>
+</tr>
+<tr>
+<td><strong>Modeling</strong></td>
+<td>3</td>
+<td>SCD, Fact vs Dimension, Star Schema</td>
+</tr>
+<tr>
+<td><strong>Architecture</strong></td>
+<td>2</td>
+<td>Medallion = separation of concerns</td>
+</tr>
+<tr>
+<td><strong>Pipeline</strong></td>
+<td>3</td>
+<td>Incremental, schema evolution, idempotency</td>
+</tr>
+<tr>
+<td><strong>Orchestration</strong></td>
+<td>2</td>
+<td>Airflow overhead, alternatives</td>
+</tr>
+<tr>
+<td><strong>Testing</strong></td>
+<td>2</td>
+<td>pytest + DQ checks</td>
+</tr>
+<tr>
+<td><strong>Iceberg &amp; Catalog</strong></td>
+<td>2</td>
+<td>Table format + REST catalog</td>
+</tr>
+<tr>
+<td><strong>Object Storage</strong></td>
+<td>1</td>
+<td>MinIO S3-compatible</td>
+</tr>
+<tr>
+<td><strong>Query Engine</strong></td>
+<td>1</td>
+<td>Trino for OLAP, Spark for ETL</td>
+</tr>
+<tr>
+<td><strong>Infrastructure</strong></td>
+<td>3</td>
+<td>Docker Compose, PostgreSQL, Streamlit</td>
+</tr>
+<tr>
+<td><strong>Operations</strong></td>
+<td>3</td>
+<td>Structured logging, ETL flags, partitioning</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Tổng cộng: 24 câu hỏi phỏng vấn</strong></p>
+<hr />
+<p><strong>Author</strong>: Nguyen Minh Duy
+<strong>Date</strong>: 2026-07-30
+<strong>Context</strong>: Nexlab Data Engineer Entrance Test — Mentor Q&amp;A Preparation</p>
+</body>
+</html>

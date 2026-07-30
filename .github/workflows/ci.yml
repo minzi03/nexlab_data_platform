@@ -2,10 +2,11 @@
 # GitHub Actions CI — Nexlab Data Platform
 # =============================================================================
 # Runs on every push and pull request:
-#   1. Lint (ruff)
-#   2. Format check (black)
-#   3. Unit tests (pytest)
-#   4. Build validation (docker-compose config)
+#   1. Lint & Format (ruff + black)
+#   2. Unit Tests (pytest + PySpark)
+#   3. Integration Tests (project structure, configs)
+#   4. Security Scan (secrets, dependencies)
+#   5. Docker Build Validation
 
 name: CI
 
@@ -13,11 +14,21 @@ on:
   push:
     branches: [main, develop]
   pull_request:
-    branches: [main]
+    branches: [main, develop]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PYTHON_VERSION: "3.11"
 
 jobs:
+  # ===========================================================================
+  # Job 1: Lint & Format Check
+  # ===========================================================================
   lint:
-    name: Lint & Format
+    name: "Lint & Format"
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -25,20 +36,22 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: "3.11"
+          python-version: ${{ env.PYTHON_VERSION }}
 
-      - name: Install dependencies
-        run: |
-          pip install ruff black
+      - name: Install ruff & black
+        run: pip install ruff black
 
       - name: Run ruff linter
-        run: ruff check .
+        run: ruff check . --output-format=github
 
       - name: Check black formatting
-        run: black --check .
+        run: black --check --diff .
 
+  # ===========================================================================
+  # Job 2: Unit Tests (PySpark)
+  # ===========================================================================
   test:
-    name: Unit Tests
+    name: "Unit Tests"
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -46,22 +59,121 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: "3.11"
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Cache pip packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/pip
+          key: pip-${{ runner.os }}-${{ hashFiles('pyproject.toml') }}
+          restore-keys: pip-${{ runner.os }}-
 
       - name: Install dependencies
         run: |
-          pip install pytest pyyaml jinja2
+          pip install --upgrade pip
+          pip install pytest pytest-cov
+          pip install pyspark==3.5.3 pyarrow>=14.0.0
 
-      - name: Run tests
-        run: pytest tests/ -v --tb=short
+      - name: Run unit tests with coverage
+        run: |
+          pytest tests/test_transform_trips.py \
+            -v --tb=short \
+            --cov=jobs \
+            --cov-report=term-missing \
+            --cov-report=xml:coverage.xml
 
-  docker:
-    name: Docker Build Validation
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-report
+          path: coverage.xml
+          retention-days: 7
+
+  # ===========================================================================
+  # Job 3: Integration Tests
+  # ===========================================================================
+  integration:
+    name: "Integration Tests"
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
-      - name: Validate docker-compose config
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Install dependencies
+        run: |
+          pip install pytest pyyaml
+
+      - name: Run integration tests
+        run: |
+          pytest tests/test_integration.py \
+            -v --tb=short
+
+  # ===========================================================================
+  # Job 4: Security Scan
+  # ===========================================================================
+  security:
+    name: "Security Scan"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Check for hardcoded secrets
+        run: |
+          echo "=== Scanning for hardcoded secrets ==="
+          # Check for common secret patterns
+          if grep -rn "password\s*=\s*['\"]" --include="*.py" --include="*.yml" . | grep -v ".env.example" | grep -v "test_" | grep -v "# "; then
+            echo "WARNING: Potential hardcoded passwords found"
+            exit 1
+          fi
+          if grep -rn "api_key\s*=\s*['\"]" --include="*.py" --include="*.yml" . | grep -v ".env.example" | grep -v "test_"; then
+            echo "WARNING: Potential hardcoded API keys found"
+            exit 1
+          fi
+          echo "✅ No hardcoded secrets found"
+
+      - name: Validate .env not committed
+        run: |
+          if [ -f .env ]; then
+            echo "ERROR: .env file found — should not be committed"
+            exit 1
+          fi
+          echo "✅ .env not committed"
+
+      - name: Check .env.example completeness
+        run: |
+          python -c "
+          required = ['POSTGRES_USER', 'POSTGRES_PASSWORD', 'MINIO_ROOT_USER',
+                      'MINIO_ROOT_PASSWORD', 'AIRFLOW_FERNET_KEY']
+          with open('.env.example') as f:
+              content = f.read()
+          missing = [v for v in required if v not in content]
+          if missing:
+              print(f'ERROR: Missing env vars: {missing}')
+              exit(1)
+          print('✅ .env.example has all required vars')
+          "
+
+  # ===========================================================================
+  # Job 5: Docker Build Validation
+  # ===========================================================================
+  docker:
+    name: "Docker Build"
+    runs-on: ubuntu-latest
+    needs: [lint, test, integration]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate docker-compose syntax
         run: docker compose config --quiet
 
       - name: Build Spark image
@@ -72,3 +184,42 @@ jobs:
 
       - name: Build Streamlit image
         run: docker compose build streamlit --no-cache
+
+      - name: List built images
+        run: docker images --format "table {{.Repository}}\t{{.Tag}}\t{{.Size}}"
+
+  # ===========================================================================
+  # Job 6: Full Stack Validation (optional, on main only)
+  # ===========================================================================
+  e2e-validation:
+    name: "Full Stack Validation"
+    runs-on: ubuntu-latest
+    needs: [lint, test, integration, security, docker]
+    if: github.ref == 'refs/heads/main'
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Start all services
+        run: docker compose up -d
+        timeout-minutes: 5
+
+      - name: Wait for services to be healthy
+        run: |
+          echo "Waiting for services..."
+          sleep 30
+
+          # Check PostgreSQL
+          docker compose exec -T postgres pg_isready -U postgres || exit 1
+          echo "✅ PostgreSQL ready"
+
+          # Check MinIO
+          docker compose exec -T minio mc ready local || echo "⚠️ MinIO not ready (non-critical)"
+
+          # Check Iceberg REST
+          curl -sf http://localhost:8181/v1/config || echo "⚠️ Iceberg REST not ready"
+
+          echo "✅ All critical services ready"
+
+      - name: Stop all services
+        if: always()
+        run: docker compose down -v
